@@ -1,0 +1,8 @@
+pandas
+pyarrow
+numpy
+requests
+beautifulsoup4
+lxml
+matplotlib
+python-docx

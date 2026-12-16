@@ -1,0 +1,2318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22%23f47230%22/%3E%3Cpath d=%22M2 16h28M16 2v28M6 6c5 5 5 15 0 20M26 6c-5 5-5 15 0 20%22 stroke=%22%23111%22 stroke-width=%221.6%22 fill=%22none%22/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From College to the WNBA</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-sankey@0.12.3/dist/d3-sankey.min.js"></script>
+<style>
+  .viz-root {
+    color-scheme: light;
+    --surface-1: #ffffff;
+    --surface-2: #f6f6f4;
+    --border: #e2e2e0;
+    --text-primary: #191919;
+    --text-secondary: #666666;
+    --grid: #ececec;
+    --series-1: #257de0;
+    --series-2: #f47230;
+    --series-3: #00b894;
+    --series-4: #f2a600;
+    --band: rgba(25, 25, 25, 0.08);
+    --trend: #191919;
+    --focus: #191919;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .viz-root {
+      color-scheme: dark;
+      --surface-1: #191919;
+      --surface-2: #222221;
+      --border: #333332;
+      --text-primary: #efefef;
+      --text-secondary: #9c9c9c;
+      --grid: #2b2b2a;
+      --series-1: #338ced;
+      --series-2: #e76624;
+      --series-3: #00a888;
+      --series-4: #d28e05;
+      --band: rgba(239, 239, 239, 0.10);
+      --trend: #efefef;
+      --focus: #efefef;
+    }
+  }
+  :root[data-theme="dark"] .viz-root {
+    color-scheme: dark;
+    --surface-1: #191919; --surface-2: #222221; --border: #333332;
+    --text-primary: #efefef; --text-secondary: #9c9c9c; --grid: #2b2b2a;
+    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
+    --band: rgba(239, 239, 239, 0.10); --trend: #efefef; --focus: #efefef;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  .viz-root {
+    background: var(--surface-1); color: var(--text-primary);
+    font: 16.5px/1.65 "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-stretch: 100%;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  main.wrap { padding-bottom: 96px; }
+
+  /* ---------- hero: draft-night navy with court lines ---------- */
+  .hero { --ink: #0f1b33; --chalk: #e9edf5; --chalk-2: #a9b4c9;
+    background: var(--ink); color: var(--chalk); position: relative; overflow: hidden; }
+  .hero .wrap { position: relative; z-index: 1; padding-top: 96px; padding-bottom: 88px; }
+  .hero h1 { font-weight: 800; letter-spacing: -0.04em; font-size: clamp(42px, 6.6vw, 84px);
+    line-height: 0.92; letter-spacing: -0.01em; margin: 0 0 28px; max-width: 9.5em; }
+  .hero p.dek { font-size: 20px; line-height: 1.5; color: var(--chalk-2); max-width: 34em; margin: 0; }
+  .hero .byline { margin-top: 36px; font-size: 14px; color: var(--chalk-2); }
+  .court { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
+  .court path, .court circle, .court rect, .court line {
+    fill: none; stroke: rgba(233, 237, 245, 0.13); stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .court .rim { stroke: rgba(244, 114, 48, 0.55); stroke-width: 2.5; }
+  @media (prefers-reduced-motion: no-preference) {
+    .court .draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.6s cubic-bezier(.6,.05,.3,1) forwards; }
+    .court .draw:nth-child(2) { animation-delay: .15s; } .court .draw:nth-child(3) { animation-delay: .3s; }
+    .court .draw:nth-child(4) { animation-delay: .45s; } .court .draw:nth-child(5) { animation-delay: .6s; }
+    .court .draw:nth-child(6) { animation-delay: .75s; }
+  }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+
+  section { margin-top: 88px; }
+  .subpanel { margin-top: 56px; padding-top: 22px; border-top: 1px solid var(--border); }
+  .subpanel h3 { margin: 0 0 6px; font-size: 21px; font-weight: 750; letter-spacing: -0.02em; }
+  .part { margin-top: 120px; padding-top: 18px; border-top: 6px solid var(--text-primary); }
+  .part:first-child { margin-top: 64px; }
+  .part h2 { margin: 0; font-weight: 800; letter-spacing: -0.035em; font-size: clamp(32px, 4.6vw, 50px); line-height: 1.05; }
+  .part p { margin: 10px 0 0; color: var(--text-secondary); font-size: 17px; max-width: 60ch; }
+  .part + section { margin-top: 48px; }
+  section h2 { font-weight: 750; letter-spacing: -0.03em; font-size: clamp(25px, 3.2vw, 34px); line-height: 1.15;
+    margin: 0 0 14px; letter-spacing: -0.005em; max-width: 18em; }
+  section p.lede { color: var(--text-secondary); max-width: 760px; margin: 0 0 20px; }
+  .stat { color: var(--text-primary); font-weight: 600; }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin-bottom: 12px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  html, body { overflow-x: clip; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary);
+    font: inherit; font-size: 14px; cursor: pointer;
+  }
+  .chip[aria-pressed="false"] { color: var(--text-secondary); background: var(--surface-2); }
+  .chip[aria-pressed="false"] .swatch { opacity: 0.25; }
+  .swatch { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  label.ctl { font-size: 14px; color: var(--text-secondary); display: inline-flex; gap: 6px; align-items: center; }
+  select, input[type="search"] {
+    font: inherit; font-size: 14px; padding: 6px 10px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary);
+  }
+  input[type="search"] { width: 220px; }
+  button.link { font: inherit; font-size: 14px; background: none; border: none; color: var(--text-secondary);
+    text-decoration: underline; cursor: pointer; padding: 0; }
+
+  .chart-row { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 28px; align-items: start; }
+  .chart-row.solo { grid-template-columns: minmax(0, 1fr); }
+  .s0-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 24px; align-items: start; margin-top: 8px; }
+  #s0-chart text:focus:not(:focus-visible) { outline: none; }
+  body[data-color]:not([data-color="round"]):not([data-color="shade"]) .legend .rk { display: none; }
+  .s0-sum { border-left: 3px solid var(--series-1); padding: 4px 6px 4px 16px; contain: layout paint; }
+  /* 요약 박스가 길어지거나 목록이 열려도 그래프 쪽 레이아웃은 그대로: 박스는 그래프 높이 안에서 자체 스크롤 */
+  .s0-side { position: relative; align-self: stretch; min-height: 420px; }
+  .s0-side .s0-sum { position: absolute; inset: 0 0 auto 0; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  #s0-chart svg { will-change: transform; }       /* 큰 Sankey를 별도 레이어로: 옆 박스가 움직여도 다시 그리지 않음 */
+  .s0-sum h4 { margin: 0 0 12px; font-size: 19px; font-weight: 750; letter-spacing: -0.02em; line-height: 1.2; }
+  .s0-sum .k { margin: 0 0 12px; font-size: 13px; color: var(--text-secondary); line-height: 1.35; }
+  .s0-sum .k b { display: block; font-size: 26px; font-weight: 800; letter-spacing: -0.03em; color: var(--text-primary); line-height: 1.1; }
+  .s0-sum .rows { margin: 0 0 12px; font-size: 13px; }
+  .s0-sum .rows div { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-top: 1px solid var(--border); color: var(--text-secondary); }
+  .s0-sum .rows div b { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+  .s0-sum .rows div.srow { display: block; padding: 0; border-top: none; }
+  .s0-sum .srow > button { all: unset; box-sizing: border-box; display: flex; width: 100%; justify-content: space-between; gap: 8px; padding: 4px 0; border-top: 1px solid var(--border); font-size: 13px; color: var(--text-secondary); cursor: pointer; }
+  .s0-sum .srow > button:hover span:first-child, .s0-sum .srow.open > button span:first-child { color: var(--series-1); }
+  .s0-sum .srow > button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .s0-sum .srow > button b { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+  .s0-sum .srow > button b::after { content: ' ▸'; color: var(--text-secondary); font-weight: 400; font-size: 11px; }
+  .s0-sum .srow.open > button b::after { content: ' ▾'; }
+  .s0-sum .srow.empty > button { cursor: default; opacity: 0.6; }
+  .s0-sum .srow.empty > button b::after { content: ''; }
+  .s0-sum .pc { color: var(--text-secondary); font-weight: 400; }
+  .s0-sum .plist { list-style: none; margin: 2px 0 8px; padding: 0 0 0 8px; max-height: 220px; overflow-y: auto; border-left: 2px solid var(--series-1); }
+  .s0-sum .plist button { all: unset; display: block; width: 100%; padding: 3px 0; cursor: pointer; font-size: 12.5px; line-height: 1.3; }
+  .s0-sum .plist button b { display: block; color: var(--text-primary); font-weight: 600; }
+  .s0-sum .plist button span { color: var(--text-secondary); font-size: 11.5px; }
+  .s0-sum .plist button:hover b { color: var(--series-1); text-decoration: underline; }
+  .s0-sum .plist button:focus-visible { outline: 2px solid var(--focus); }
+  .s0-sum .how { font-size: 12.5px; color: var(--text-secondary); margin: 14px 0 0; }
+  .s0-sum button { font: inherit; font-size: 12.5px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); cursor: pointer; margin-top: 4px; }
+  @media (max-width: 1250px) { .s0-wrap { grid-template-columns: 1fr; } .s0-side { order: -1; min-height: 0; } .s0-side .s0-sum { position: static; max-height: none; overflow: visible; } }
+  @media (max-width: 900px) { .chart-row { grid-template-columns: 1fr; } }
+  .chart { position: relative; }
+  svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .axis text { fill: var(--text-secondary); font-size: 12px; }
+  .axis path, .axis line { stroke: var(--border); }
+  .grid line { stroke: var(--grid); }
+  .grid path { display: none; }
+  .axis-title { fill: var(--text-secondary); font-size: 13px; }
+  .annot { fill: var(--text-secondary); font-size: 12px; }
+  .pin-label { fill: var(--text-primary); font-size: 13px; font-weight: 600;
+    paint-order: stroke; stroke: var(--surface-1); stroke-width: 4px; stroke-linejoin: round; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--text-secondary); margin: 4px 0 8px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .line { width: 18px; height: 2px; background: var(--trend); display: inline-block; }
+  .legend .band { width: 18px; height: 10px; background: var(--band); display: inline-block; border-radius: 2px; }
+
+  .tooltip {
+    position: fixed; pointer-events: none; background: var(--surface-1); color: var(--text-primary);
+    border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 13px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.12); opacity: 0; transition: opacity 80ms; min-width: 180px; z-index: 5;
+  }
+  .tooltip .tt-name { font-weight: 600; margin-bottom: 2px; }
+  .tooltip .tt-row { display: flex; justify-content: space-between; gap: 16px; color: var(--text-secondary); }
+  .tooltip .tt-row b { color: var(--text-primary); font-weight: 600; }
+
+  .card { border-left: 3px solid var(--text-primary); padding: 4px 0 4px 18px; background: transparent; min-height: 200px; }
+  .card.empty { color: var(--text-secondary); font-size: 15px; border-left-color: var(--border); }
+  .card h3 { margin: 0; font-stretch: 75%; font-weight: 750; font-size: 28px; line-height: 1.05; }
+  .card .sub { color: var(--text-secondary); font-size: 14px; margin: 2px 0 12px; }
+  .kv { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin: 12px 0 0; }
+  .kv div { font-size: 13px; color: var(--text-secondary); }
+  .kv b { display: block; font-size: 22px; font-stretch: 80%; color: var(--text-primary); font-weight: 600; }
+  .card .mini-title { font-size: 13px; color: var(--text-secondary); margin-top: 18px; }
+  .card .close { float: right; }
+
+  table.data { border-collapse: collapse; width: 100%; font-size: 13px; margin-top: 12px; }
+  table.data th, table.data td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+  table.data th { color: var(--text-secondary); font-weight: 500; cursor: pointer; }
+  table.data td.num, table.data th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .table-wrap { max-height: 360px; overflow: auto; display: none; }
+  :where(button, select, input):focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
+  .note { font-size: 12px; color: var(--text-secondary); margin-top: 8px; }
+
+  .card { position: sticky; top: 24px; }
+  .card .meta { color: var(--text-secondary); font-size: 14px; margin: 4px 0 0; line-height: 1.45; }
+  table.cmp { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 14px; font-variant-numeric: tabular-nums; }
+  table.cmp th { font-weight: 500; color: var(--text-secondary); font-size: 12.5px; text-align: right; padding: 0 0 6px 8px; vertical-align: bottom; line-height: 1.25; }
+  table.cmp th:first-child { text-align: left; padding-left: 0; }
+  table.cmp td { padding: 5px 0 5px 8px; text-align: right; border-top: 1px solid var(--border); }
+  table.cmp td:first-child { text-align: left; padding-left: 0; color: var(--text-secondary); }
+  table.cmp td.up { color: var(--text-primary); font-weight: 650; }
+  .card .foot { margin-top: 14px; font-size: 13.5px; color: var(--text-secondary); line-height: 1.5; }
+  .card .foot b { color: var(--text-primary); font-weight: 650; }
+  .callout { font-stretch: 80%; font-weight: 700; font-size: 22px; line-height: 1.25; max-width: 30em; margin: 20px 0 0; }
+  .multiples { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 18px; }
+  @media (max-width: 700px) { .multiples { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .mult h4 { margin: 0; font-stretch: 80%; font-weight: 750; font-size: 19px; line-height: 1.1; }
+  .mult .m-sub { font-size: 12.5px; color: var(--text-secondary); margin: 2px 0 4px; line-height: 1.35; }
+  .mult .m-sub b { color: var(--text-primary); font-weight: 650; }
+  .combo { position: relative; display: inline-block; }
+  .combo ul { position: absolute; top: calc(100% + 4px); left: 0; min-width: 100%; width: max-content; max-width: 340px;
+    max-height: 290px; overflow-y: auto; margin: 0; padding: 4px; list-style: none; background: var(--surface-1);
+    border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18); z-index: 30; display: none; }
+  .combo ul.open { display: block; }
+  .combo li { padding: 7px 10px; border-radius: 7px; cursor: pointer; font-size: 14px; display: flex; justify-content: space-between; gap: 16px; color: var(--text-primary); }
+  .combo li .sub { color: var(--text-secondary); font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .combo li[aria-selected="true"] { background: var(--surface-2); }
+  .combo li.empty { color: var(--text-secondary); cursor: default; }
+  .dock { position: fixed; right: 20px; bottom: 20px; width: 320px; max-height: calc(100vh - 40px); overflow-y: auto; z-index: 40;
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px 14px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22); }
+  .dock[hidden] { display: none; }
+  .dock .dock-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .dock h3 { margin: 0; font-stretch: 75%; font-weight: 750; font-size: 24px; line-height: 1.05; }
+  .dock .meta { font-size: 13px; }
+  .dock table.cmp { font-size: 13px; margin-top: 10px; }
+  .dock table.cmp td { padding: 3px 0 3px 8px; }
+  .dock .foot { font-size: 13px; margin-top: 10px; }
+  /* 패널이 열리면 본문을 왼쪽으로 비켜서 차트를 가리지 않게 */
+  @media (min-width: 1000px) {
+    body.dock-open main.wrap { margin-right: 360px; margin-left: max(24px, calc((100vw - 360px - 1120px) / 2)); }
+  }
+  .dock .dock-btns { display: flex; gap: 12px; white-space: nowrap; }
+  .dock.min table.cmp, .dock.min .foot, .dock.min .appears, .dock.min .meta { display: none; }
+  .dock .appears { margin-top: 12px; font-size: 13px; color: var(--text-secondary); }
+  .dock .appears a.old { display: inline-block; margin: 6px 8px 0 0; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px;
+    color: var(--text-primary); text-decoration: none; font-size: 13px; }
+  .dock .appears a:hover { background: var(--surface-2); }
+  @media (max-width: 700px) { .dock { left: 12px; right: 12px; bottom: 12px; width: auto; max-height: 60vh; } }
+  .chart-row.solo > .chart { max-width: 960px; }
+  .dock table.cmp { table-layout: fixed; }
+  .dock table.cmp th:first-child, .dock table.cmp td:first-child { width: 46%; }
+  .swipe-hint { display: none; font-size: 12px; color: var(--text-secondary); margin: 2px 0 6px; }
+  @media (max-width: 700px) {
+    /* 폰: 차트는 최소 폭을 두고 옆으로 밀어서 보게 (글자가 너무 작아지지 않게) */
+    .chart { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .chart > svg { min-width: 640px; }
+    #s0-chart > svg { min-width: 760px; }
+    .swipe-hint { display: block; }
+    .wrap { padding: 0 18px; }
+    section h2 { font-size: 30px; }
+    .controls { gap: 10px 14px; }
+    input[type="search"] { width: 180px; }
+    /* 폰: 선수 패널은 바텀 시트. 펼치면 팝업, 접으면 한 줄 탭 */
+    .dock { left: 0; right: 0; bottom: 0; width: auto; max-height: 82vh; padding: 14px 18px calc(16px + env(safe-area-inset-bottom));
+      border-radius: 18px 18px 0 0; border-bottom: none; box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.25); }
+    .dock:not(.min) { animation: sheet-up 0.26s cubic-bezier(.2, .8, .2, 1); }
+    .dock h3 { font-size: 22px; }
+    .dock.min { padding: 0; max-height: none; overflow: hidden; animation: none; }
+    body.dock-open main.wrap { padding-bottom: 72px; }   /* 탭이 마지막 내용을 가리지 않게 */
+  }
+  .dock-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.38); z-index: 39; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+  .dock-backdrop.show { opacity: 1; pointer-events: auto; }
+  .dock .grab { width: 40px; height: 4px; border-radius: 2px; background: var(--border); margin: -4px auto 10px; }
+  .dock .tab { display: flex; align-items: center; gap: 12px; padding: 14px 18px calc(14px + env(safe-area-inset-bottom)); }
+  .dock .tab button.open { flex: 1; text-align: left; background: none; border: none; padding: 0; font: inherit; color: var(--text-primary); cursor: pointer; }
+  .dock .tab b { font-stretch: 80%; font-weight: 750; font-size: 18px; }
+  .dock .tab span { color: var(--text-secondary); font-size: 13px; margin-left: 8px; }
+  .dock .x { background: none; border: none; font-size: 22px; line-height: 1; color: var(--text-secondary); cursor: pointer; padding: 2px 6px; }
+  @keyframes sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  @media (prefers-reduced-motion: reduce) { .dock:not(.min) { animation: none; } }
+  /* ---------- 오른쪽 고정 선수 사이드바 (데스크톱) ---------- */
+  .side-head { position: relative; height: 210px; overflow: hidden; margin: -16px -18px 14px; }
+  .side-head .half { position: absolute; inset: 0; }
+  .side-head .college { clip-path: polygon(0 0, 100% 0, 0 100%); }          /* "/" 왼쪽 위 */
+  .side-head .pro { clip-path: polygon(100% 0, 100% 100%, 0 100%); background: #0f1b33; }   /* "/" 오른쪽 아래 */
+  /* 어두운 배경용(흰색 위주) 로고를 쓰므로 원판 없이 그림자만 */
+  .side-head img.logo { position: absolute; width: 84px; height: 84px; object-fit: contain; filter: drop-shadow(0 2px 6px rgba(0,0,0,0.35)); }
+  .side-head .college img.logo { left: 18px; top: 54px; width: 88px; height: 88px; }
+  .side-head .pro img.logo { right: 16px; bottom: 16px; top: auto; width: 100px; height: 100px; }
+  .side-head .college img.flag { position: absolute; left: 18px; top: 48px; width: 120px; height: 80px; object-fit: cover; border-radius: 6px; box-shadow: 0 2px 10px rgba(0,0,0,0.45); }
+  .side-head .slash { position: absolute; inset: 0; background: linear-gradient(to bottom right, transparent calc(50% - 1px), rgba(255,255,255,0.55) 50%, transparent calc(50% + 1px)); }
+  .side-head .shade { position: absolute; left: 0; right: 0; bottom: 0; height: 70px; background: linear-gradient(to top, rgba(10, 14, 28, 0.55), rgba(10, 14, 28, 0)); }
+  .side-head .tag { position: absolute; font-size: 12.5px; font-weight: 600; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.5); line-height: 1.35; }
+  .side-head .tag.c { left: 18px; top: 14px; }
+  .side-head .tag.c span { font-weight: 400; opacity: 0.85; }
+  .side-head .tag.p { right: 18px; bottom: 122px; text-align: right; }
+  .side-head h3 { position: absolute; left: 18px; bottom: 14px; right: 128px; margin: 0; color: #fff; font-weight: 800; letter-spacing: -0.03em; font-size: 27px; line-height: 1.1; text-shadow: 0 2px 8px rgba(0,0,0,0.5); }
+  .side-head .head-btns { position: absolute; right: 12px; top: 10px; display: flex; gap: 10px; }
+  .side-head .head-btns button { background: rgba(0,0,0,0.35); color: #fff; border: none; border-radius: 999px; padding: 3px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+  .draftline { display: flex; align-items: flex-end; gap: 22px; flex-wrap: wrap; margin: 6px 0 16px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+  .draftline .big { font-weight: 800; letter-spacing: -0.03em; font-size: 42px; line-height: 0.95; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+  .draftline .big span { display: block; letter-spacing: 0; font-weight: 500; font-size: 12px; line-height: 1.4; color: var(--text-secondary); }
+  .draftline .sub { font-size: 13px; color: var(--text-secondary); padding-bottom: 3px; }
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 8px; margin: 4px 0 6px; }
+  .kpis div { font-size: 11.5px; color: var(--text-secondary); }
+  .kpis b { display: block; font-weight: 750; letter-spacing: -0.02em; font-size: 21px; color: var(--text-primary); line-height: 1.1; }
+  .side-sec { margin-top: 18px; }
+  .ap-row { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid var(--border); font-size: 13px; text-decoration: none; }
+  .ap-row.on .ap-name { color: var(--text-primary); font-weight: 600; }
+  .ap-row.on .ap-note { color: var(--series-1); }
+  .ap-row.on:hover .ap-note { text-decoration: underline; }
+  .ap-row.off .ap-name { color: var(--text-secondary); opacity: 0.7; }
+  .ap-row.off .ap-note { color: var(--text-secondary); opacity: 0.85; text-align: right; }
+  .side-sec h5 { margin: 0 0 6px; font-size: 13px; font-weight: 650; color: var(--text-primary); }
+  .side-sec .note { margin: 4px 0 0; }
+  .edge-row { display: grid; grid-template-columns: 76px 1fr 52px; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-secondary); height: 22px; }
+  .edge-row b { color: var(--text-primary); text-align: right; font-variant-numeric: tabular-nums; }
+  .side-empty h3 { font-stretch: 75%; font-weight: 750; font-size: 26px; margin: 8px 0 6px; }
+  .side-empty p { color: var(--text-secondary); font-size: 14px; margin: 0 0 12px; }
+  .side-empty .sugg { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .side-empty .sugg button { font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); cursor: pointer; }
+  @media (min-width: 1000px) {
+    .dock { top: 0; bottom: 0; right: 0; width: 380px; max-height: none; border-radius: 0; border: none; border-left: 1px solid var(--border);
+      box-shadow: none; padding: 16px 18px 28px; }
+    .dock[hidden] { display: block; }                       /* 데스크톱에서는 항상 보임 */
+    main.wrap, body.dock-open main.wrap { margin-right: 380px; margin-left: max(24px, calc((100vw - 380px - 1120px) / 2)); }
+    .hero .wrap { margin-right: 380px; margin-left: max(24px, calc((100vw - 380px - 1120px) / 2)); }
+    .hero .court { right: 380px; width: calc(100% - 380px); }
+  }
+  details.method { margin-top: 96px; border-top: 1px solid var(--border); padding-top: 20px; max-width: 760px; }
+  details.method summary { cursor: pointer; font-weight: 750; letter-spacing: -0.03em; font-size: 23px; }
+  details.method p, details.method li { color: var(--text-secondary); font-size: 15px; }
+  details.method b { color: var(--text-primary); }
+  footer { margin-top: 48px; font-size: 13px; color: var(--text-secondary); }
+</style>
+</head>
+<body>
+<div class="viz-root">
+<header class="hero">
+  <svg class="court" viewBox="0 0 1440 560" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+    <path class="draw" pathLength="1" d="M1440 40 H1020 V520 H1440"/>
+    <path class="draw" pathLength="1" d="M1440 190 H1250 V370 H1440"/>
+    <path class="draw" pathLength="1" d="M1250 200 A80 80 0 0 0 1250 360"/>
+    <path class="draw" pathLength="1" d="M1440 70 H1330 A250 250 0 0 0 1330 490 H1440"/>
+    <path class="draw" pathLength="1" d="M1385 245 A35 35 0 0 0 1385 315"/>
+    <path class="draw" pathLength="1" d="M1020 200 A80 80 0 0 0 1020 360"/>
+    <circle class="rim" cx="1395" cy="280" r="11"/>
+    <line x1="1418" y1="258" x2="1418" y2="302"/>
+  </svg>
+  <div class="wrap">
+    <h1>From College to the WNBA</h1>
+    <p class="dek" id="dek">WNBA draftees, 2014–2026. Does a player's final college season predict where she is drafted, and how she performs as a pro?</p>
+    <p class="byline">BTAA Data Visualization Championship 2027. Built on the NCAA Women's Basketball dataset.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="part" id="part-1">
+    <h2>The draft as a whole</h2>
+    <p>Where draftees come from, how long each slot lasts, and how strong each class was in college.</p>
+  </div>
+  <section id="s0">
+    <h2>Where draftees come from, and where they end up</h2>
+    <p class="lede" id="s0-lede"></p>
+    <div class="controls"><div class="chips" id="s0-conf"></div></div>
+    <div class="swipe-hint">Swipe sideways to see the whole chart.</div>
+    <p class="note" id="s0-key"></p>
+    <div class="s0-wrap"><div class="chart" id="s0-chart"></div><div class="s0-side"><aside class="s0-sum" id="s0-sum" aria-live="polite"></aside></div></div>
+  </section>
+
+  <section id="s2">
+    <h2>Your draft slot buys your chance</h2>
+    <p class="lede" id="s2-lede"></p>
+    <div class="controls">
+      <div class="chips" id="s2-view">
+        <button class="chip" aria-pressed="true" data-v="surface">Gradient</button>
+        <button class="chip" aria-pressed="false" data-v="grid">Grid</button>
+        <button class="chip" aria-pressed="false" data-v="lines">Every pick</button>
+      </div>
+    </div>
+    <div class="legend" id="s2-legend"></div>
+    <div class="swipe-hint">Swipe sideways to see the whole chart.</div>
+    <div class="chart-row solo"><div class="chart" id="s2-surface" style="max-width:760px"></div><div class="chart" id="s2-lines" style="display:none;max-width:760px"></div><div class="chart" id="s2-chart" style="display:none;max-width:760px"></div></div>
+    <p class="callout" id="s2-callout"></p>
+    <div class="subpanel" id="s2-conf">
+      <h3>Same slot, different conference</h3>
+      <p class="lede" id="s2c-lede"></p>
+      <div class="controls" id="s2c-ctl"></div>
+      <div class="chart" id="s2c-chart" style="max-width:760px"></div>
+    </div>
+  </section>
+
+  <section id="s5">
+    <h2>Draft classes, year by year</h2>
+    <p class="lede" id="s5-lede"></p>
+    <div class="legend" id="s5-legend"></div>
+    <div class="swipe-hint">Swipe sideways to see the whole chart.</div>
+    <div class="chart-row solo">
+      <div class="chart" id="s5-chart"></div>
+    </div>
+  </section>
+
+  <div class="part" id="part-2">
+    <h2>Player by player</h2>
+    <p>Every dot is one draftee. Click one, or search, and her numbers stay in the side panel as you scroll.</p>
+  </div>
+  <section id="s1">
+    <h2>Did earlier picks have better college production?</h2>
+    <p class="lede" id="s1-lede"></p>
+    <div class="controls" role="group" aria-label="Chart filters">
+      <div class="chips" id="round-chips"></div>
+      <label class="ctl">Draft years <select id="y0"></select>–<select id="y1"></select></label>
+      <label class="ctl">Find a player
+        <input type="search" id="search" placeholder="Type a name" autocomplete="off">
+      </label>
+      <button class="link" id="toggle-table">Show as table</button>
+    </div>
+    <div class="legend" id="s1-legend"><span><span class="line"></span>Typical college PER+ at that pick</span><span><span class="band"></span>Middle 50% of players</span></div>
+    <div class="swipe-hint">Swipe sideways to see the whole chart.</div>
+    <div class="chart-row solo">
+      <div class="chart" id="s1-chart"></div>
+    </div>
+    <div class="table-wrap" id="table-wrap"></div>
+  </section>
+
+  <section id="s3">
+    <h2>Once on the floor, college production carries over</h2>
+    <p class="lede" id="s3-lede"></p>
+    <div class="legend" id="s3-legend"></div>
+    <div class="swipe-hint">Swipe sideways to see the whole chart.</div>
+    <div class="chart-row solo">
+      <div class="chart" id="s3-chart"></div>
+    </div>
+  </section>
+
+  <section id="s6">
+    <h2>How much do college numbers shrink in year one?</h2>
+    <p class="lede" id="s6-lede"></p>
+    <div class="legend" id="s6-legend"></div>
+    <div class="swipe-hint">Swipe sideways to see the whole chart.</div>
+    <div class="chart-row solo">
+      <div class="chart" id="s6-chart"></div>
+    </div>
+  </section>
+
+  <section id="s4">
+    <h2>Steals and busts</h2>
+    <p class="lede" id="s4-lede"></p>
+    <div class="legend" id="s4-legend"></div>
+    <div class="swipe-hint">Swipe sideways to see the whole chart.</div>
+    <div class="chart-row solo">
+      <div class="chart" id="s4-chart"></div>
+    </div>
+  </section>
+
+  <section id="s7">
+    <h2>Weak team or strong team?</h2>
+    <p class="lede" id="s7-lede"></p>
+    <div class="controls" id="s7-ctl"></div>
+    <div class="chart-row solo"><div class="chart" id="s7-chart"></div></div>
+    <p class="note" id="s7-note"></p>
+  </section>
+
+
+
+
+
+
+
+  <details class="method">
+    <summary>How this was built</summary>
+    <p><b>Players.</b> Every WNBA draftee from 2014 to 2026 (Basketball Reference). Draftees from NCAA programs were matched to the NCAA Women's Basketball dataset by name and school, including name changes after marriage. International draftees have no college line and appear only in the survival curves.</p>
+    <p><b>College PER+.</b> Player Efficiency Rating computed from box scores with league constants from each NCAA Division I season, scaled so the D-I average is 100. It is adjusted lightly for strength of schedule: team ratings come from a margin-per-100-possessions model, and the adjustment strength was chosen by how well it predicts WNBA efficiency. A full adjustment barely changed predictive accuracy, so the effect is small.</p>
+    <p><b>WNBA outcomes.</b> Seasons played, games, Win Shares, and Win Shares per 40 minutes from Basketball Reference. Survival curves treat players still active in 2026 as ongoing careers (Kaplan–Meier). The steals-and-busts chart uses drafts through 2021 so every player has had at least five seasons.</p>
+    <p><b>Coverage.</b> The NCAA dataset has usable box scores from the 2013–14 season onward, and only about a third of games for 2014–2016, so those early seasons are noisier.</p>
+  </details>
+  <footer>Data: NCAA Women's Basketball dataset (SportsDataverse wehoop, ESPN); Basketball Reference.<br>
+    Team names and logos are trademarks of their respective owners, used here for identification only. This project is not affiliated with the NCAA, the WNBA, or any team.</footer>
+</main>
+<div class="dock-backdrop" id="dock-backdrop"></div>
+<aside class="dock" id="dock" aria-live="polite" hidden></aside>
+<div class="tooltip" id="tt" role="status"></div>
+</div>
+
+<script>
+const ROUNDS = [
+  { key: 1, label: 'Round 1', color: '--series-1' },
+  { key: 2, label: 'Round 2', color: '--series-2' },
+  { key: 3, label: 'Round 3+', color: '--series-3' },
+];
+const roundKey = r => (r >= 3 ? 3 : (r || 3));
+const UNDRAFTED_COLOR = '--series-4';      // 언드래프티 (드래프트 라운드 색과 구분)
+const roundColor = d => d.undrafted ? `var(${UNDRAFTED_COLOR})` : `var(${ROUNDS[roundKey(d.round) - 1].color})`;
+const f0 = d3.format('.0f'), f1 = d3.format('.1f'), f3 = d3.format('.3f'), pct = d3.format('.0%');
+const pct3 = v => v == null ? '—' : d3.format('.3f')(v).replace(/^0/, '');
+const inches = h => h == null ? null : `${Math.floor(h / 12)}′${Math.round(h % 12)}″`;
+const swatch = v => `<span class="swatch" style="background:var(${v})"></span>`;
+
+// ---------- shared selection state ----------
+const state = { hover: null, pinned: null };
+// ---- 애니메이션: d3-transition (d3에 포함). 움직임 줄이기 설정이면 0ms
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DUR = REDUCED ? 0 : 650, DUR_FAST = REDUCED ? 0 : 160, EASE = d3.easeCubicInOut;
+const PREV_POS = new Map();
+// 설명·범례 같은 글 상자는 내용이 바뀌어도 높이가 줄지 않게: 줄 수가 바뀔 때마다 아래 그래프가 덜컹이는 것 방지
+const HOLD_SEL = '.lede, .legend, .note, .callout';
+function holdHeight(el) {
+  const h = el.getBoundingClientRect().height, cur = parseFloat(el.style.minHeight) || 0;
+  if (h > cur) el.style.minHeight = h + 'px';
+}
+new MutationObserver(ms => {
+  const seen = new Set();
+  ms.forEach(m => { const el = (m.target.nodeType === 1 ? m.target : m.target.parentElement)?.closest(HOLD_SEL); if (el) seen.add(el); });
+  seen.forEach(holdHeight);
+}).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+// 창 너비가 바뀌면 줄바꿈이 달라지므로 다시 잼
+let holdT = null;
+addEventListener('resize', () => { clearTimeout(holdT); holdT = setTimeout(() => document.querySelectorAll(HOLD_SEL).forEach(el => { el.style.minHeight = ''; holdHeight(el); }), 200); });     // 차트별 직전 점 위치 (차트를 다시 그려도 점이 이어서 움직이도록)
+// 통째로 다시 그려지는 차트는 새 그림이 부드럽게 나타나게 (산점도·Sankey는 자체 애니메이션이 있어서 제외)
+// 지워진 예전 그림은 그 자리에 잠깐 겹쳐 두고 사라지게 해서, 새 그림과 엇갈려 바뀜 (빈 화면이 번쩍이지 않게)
+if (!REDUCED) new MutationObserver(ms => ms.forEach(m => {
+  const host = m.target;
+  if (!host.classList || !host.classList.contains('chart')) return;
+  m.removedNodes.forEach(n => {
+    if (n.nodeName !== 'svg' || n.hasAttribute('data-anim') || n.classList.contains('ghost') || !host.isConnected) return;
+    if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+    n.classList.add('ghost');
+    Object.assign(n.style, { position: 'absolute', left: 0, top: 0, width: '100%', pointerEvents: 'none' });
+    host.appendChild(n);
+    d3.select(n).style('opacity', 1).transition().duration(450).ease(EASE).style('opacity', 0).remove();
+  });
+  m.addedNodes.forEach(n => {
+    if (n.nodeName === 'svg' && !n.hasAttribute('data-anim') && !n.classList.contains('ghost'))
+      d3.select(n).style('opacity', 0).transition().duration(450).ease(EASE).style('opacity', 1);
+  });
+})).observe(document.body, { childList: true, subtree: true });
+const listeners = [];
+const keyed = new Map();   // 다시 그려지는 차트용 (같은 키로 덮어써서 중복 등록 방지)
+const emit = () => { listeners.forEach(f => f()); keyed.forEach(f => f()); };
+const setHover = d => { if (state.hover !== d) { state.hover = d; emit(); } };
+const togglePin = d => { state.pinned = d && state.pinned !== d ? d : null; emit(); };
+
+// ---------- tooltip ----------
+const tt = d3.select('#tt');
+function showTip(event, html) {
+  tt.html(html).style('opacity', 1);
+  const w = tt.node().offsetWidth, h = tt.node().offsetHeight;
+  let x = event.clientX + 16, y = event.clientY - h / 2;
+  if (x + w > window.innerWidth - 8) x = event.clientX - w - 16;
+  y = Math.max(8, Math.min(y, window.innerHeight - h - 8));
+  tt.style('left', `${x}px`).style('top', `${y}px`);
+}
+const hideTip = () => tt.style('opacity', 0);
+window.addEventListener('scroll', hideTip, { passive: true });
+const tipPlayer = (d, extra = '') => `<div class="tt-name">${d.name}</div>
+  <div class="tt-row">${d.undrafted ? `Undrafted, entered <b>${d.year}</b>` : `${d.year} draft <b>No. ${d.pick}</b>`}</div>
+  ${d.college ? `<div class="tt-row">${d.college}</div>` : ''}${extra}`;
+
+// ---------- 선수 패널 (화면 고정). 선택한 선수 한 명만, 그 선수가 들어 있는 차트 목록과 함께 ----------
+const membership = new Map();   // sectionId → { title, ids: Set }
+const SHORT = { s1: 'Pick vs. college', s3: 'College vs. pro', s6: 'Year-one shrink', s4: 'Steals and busts', s5: 'Draft classes' };
+function registerMembers(sectionId, list, why) {
+  const title = SHORT[sectionId] || d3.select(`#${sectionId} h2`).text();
+  const old = membership.get(sectionId);
+  membership.set(sectionId, { title, ids: new Set(list.map(d => d.id)), why: why || (old && old.why) || (() => 'Not in this chart') });
+}
+const PLAYER_SECTIONS = ['s5', 's1', 's3', 's6', 's4'];     // 선수를 고를 수 있는 차트 (페이지 순서대로 정렬해서 씀)
+let dockMin = false, dockFor = undefined;
+const CTX = { people: [], expWS: {}, lastDraft: 2021, lastSeason: 2026 };
+const CLASS_NAME = ['Freshman', 'Sophomore', 'Junior', 'Senior', '5th year', '6th year'];
+// 대학 몇 년차 (첫 D-I 시즌부터 센 값). 모르면 예전처럼 시즌 연도
+const classYear = cl => cl.year_in_school ? (CLASS_NAME[cl.year_in_school - 1] || `${cl.year_in_school}th year`) : `${cl.season} season`;     // 데이터 로드 후 채움
+// WNBA 팀 → ESPN 로고 약자 (확실하지 않은 팀은 로고가 안 뜨면 팀 이름 글자로 대체)
+const WNBA_ABBR = { fever: 'ind', storm: 'sea', sun: 'con', aces: 'lv', stars: 'sa', shock: 'tul', wings: 'dal', sparks: 'la',
+  liberty: 'ny', lynx: 'min', mercury: 'phx', sky: 'chi', dream: 'atl', mystics: 'wsh', valkyries: 'gs', tempo: 'tor', fire: 'por' };
+const WNBA_CODE = { IND: 'ind', SEA: 'sea', CON: 'con', LVA: 'lv', SAS: 'sa', TUL: 'tul', DAL: 'dal', LAS: 'la', NYL: 'ny',
+  MIN: 'min', PHO: 'phx', CHI: 'chi', ATL: 'atl', WAS: 'wsh', GSV: 'gs', TOR: 'tor', POR: 'por' };
+function wnbaLogo(team) {
+  if (!team) return null;
+  const code = WNBA_CODE[String(team).trim().toUpperCase()];
+  const nick = Object.keys(WNBA_ABBR).find(k => String(team).toLowerCase().split(/\s+/).includes(k));
+  const ab = code || (nick && WNBA_ABBR[nick]);
+  return ab ? `https://a.espncdn.com/i/teamlogos/wnba/500-dark/${ab}.png` : null;
+}
+
+// 대학 기록이 없는(해외) 선수: 출생 국가 국기 (flagcdn, ISO 2글자 코드)
+const flagUrl = cc => `https://flagcdn.com/w640/${String(cc).toLowerCase()}.png`;
+const REGION = (() => { try { return new Intl.DisplayNames(['en'], { type: 'region' }); } catch (e) { return null; } })();
+const countryName = cc => { try { return REGION ? REGION.of(String(cc).toUpperCase()) : String(cc).toUpperCase(); } catch (e) { return String(cc).toUpperCase(); } };
+
+function playerBody(c, d, mobile) {
+  const cl = d.college_last, rk = d.rookie;
+  // ---- "/"로 갈린 헤더: 왼쪽 위 대학, 오른쪽 아래 WNBA ----
+  const head = c.append('div').attr('class', 'side-head').style('height', mobile ? '190px' : null);
+  // 대학 마지막 시즌 기록이 없으면(2014 이전 졸업 등) 학교 이름으로 찾아 둔 로고·색을 씀
+  const look = cl || d.college_look;
+  const col = head.append('div').attr('class', 'half college').style('background', (look && look.color) || '#5b6472');
+  // 대학 로고: 데이터셋 주소 → ESPN 대학 로고(같은 팀 id) → 없으면 생략
+  // 대학 로고: ESPN 어두운 배경용(팀 색 배경에서도 보이는 흰색 위주) → 데이터셋 로고 → ESPN 일반 로고
+  const espnDark = look && look.team_id ? `https://a.espncdn.com/i/teamlogos/ncaa/500-dark/${look.team_id}.png` : null;
+  const espnCol = look && look.team_id ? `https://a.espncdn.com/i/teamlogos/ncaa/500/${look.team_id}.png` : null;
+  // 배경(학교 색)이 밝으면(Wake Forest 금색, Wichita State 노랑 등) 흰색 위주 로고가 묻히므로 일반 로고를 먼저
+  const lum = hex => { const h = String(hex || '').replace('#', ''), f = h.length === 3 ? h.replace(/./g, c => c + c) : h;
+    if (f.length !== 6) return 0;
+    return [0, 2, 4].map(i => parseInt(f.slice(i, i + 2), 16) / 255).map(c => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
+      .reduce((a, c, i) => a + c * [0.2126, 0.7152, 0.0722][i], 0); };
+  const lightBg = look && look.color && lum(look.color) > 0.45;
+  const colSrc = (lightBg ? [look && look.logo, espnCol, espnDark] : [espnDark, look && look.logo, espnCol]).filter(Boolean);
+  if (!d.college) {
+    // 해외 선수: 국기를 칸 전체 배경으로 (글자가 읽히게 살짝 어둡게). 못 불러오면 남색 단색
+    col.style('background-color', '#1d2b45');
+    if (d.born && d.born.cc) col.append('img').attr('class', 'flag').attr('alt', '').attr('src', flagUrl(d.born.cc)).on('error', function () { this.remove(); });
+  }
+  if (colSrc.length) col.append('img').attr('class', 'logo').attr('alt', '').attr('src', colSrc[0])
+    .on('error', function () { const i = colSrc.indexOf(this.getAttribute('src')); if (colSrc[i + 1]) this.src = colSrc[i + 1]; else this.remove(); });
+  const pro = head.append('div').attr('class', 'half pro');
+  const wl = wnbaLogo(d.team);
+  // WNBA 로고도 어두운 배경용 먼저, 없으면 일반 로고
+  if (wl) pro.append('img').attr('class', 'logo').attr('src', wl).attr('alt', '')
+    .on('error', function () { if (this.src.includes('/500-dark/')) this.src = this.src.replace('/500-dark/', '/500/'); else this.remove(); });
+  head.append('div').attr('class', 'slash');
+  head.append('div').attr('class', 'shade');
+  head.append('div').attr('class', 'tag c').html(`${d.college || `International${d.born && d.born.cc ? ` | ${countryName(d.born.cc)}` : ''}`}${cl ? `<br><span>${classYear(cl)}</span>` : ''}`);
+  head.append('div').attr('class', 'tag p').text(d.team || '');
+  head.append('h3').text(d.name);
+  const hb = head.append('div').attr('class', 'head-btns');
+  if (mobile) hb.append('button').attr('aria-label', 'Hide details').text('Hide').on('click', () => { dockMin = true; renderDock(true); });
+  hb.append('button').attr('aria-label', 'Clear selected player').text('Clear').on('click', () => togglePin(null));
+
+  c.append('p').attr('class', 'meta').text([d.pos, inches(d.height), d.age ? `Age ${Math.floor(d.age)} ${d.undrafted ? 'as a rookie' : 'at draft'}` : null, cl && cl.conf].filter(Boolean).join(', '));
+  // ---- 드래프트 정보: 크게 ----
+  const dl = c.append('div').attr('class', 'draftline');
+  if (d.undrafted) {
+    dl.append('div').attr('class', 'big').html(`<span>Draft</span>Undrafted`);
+    dl.append('div').attr('class', 'big').html(`<span>First season</span>${d.year}`);
+    dl.append('div').attr('class', 'sub').text(d.team ? `Started with ${d.team}` : '');
+  } else {
+    dl.append('div').attr('class', 'big').html(`<span>Pick</span>${d.pick}`);
+    dl.append('div').attr('class', 'big').html(`<span>Draft</span>${d.year}`);
+    dl.append('div').attr('class', 'sub').text([d.round ? `Round ${d.round}` : null, d.team].filter(Boolean).join(', '));
+  }
+  // ---- 핵심 숫자 ----
+  const k = c.append('div').attr('class', 'kpis');
+  const kv = (lab, v) => k.append('div').html(`<b>${v}</b>${lab}`);
+  kv('College PER+', d.per != null ? f0(d.per) : '—');
+  kv('College TS+', d.ts != null ? f0(d.ts) : '—');
+  kv('Pts per 40', d.pts40 != null ? f1(d.pts40) : '—');
+  k.append('div').attr('title', d.active ? `Played in the ${CTX.lastSeason} season` : null)
+    .html(`<b>${d.yrs ?? 0}${d.active ? '+' : ''}</b>WNBA seasons`);
+  kv('Win Shares', d.ws != null ? f1(d.ws) : '0');
+  kv('WS per 40', d.ws40 != null ? f3(d.ws40) : '—');
+  if (d.active) c.append('p').attr('class', 'note').style('margin', '0').text(`+ Played in ${CTX.lastSeason}, so her count may still grow.`);
+  // ---- 대학 마지막 시즌 vs 루키 ----
+  const s1 = c.append('div').attr('class', 'side-sec');
+  s1.append('h5').text('Final college season vs. WNBA rookie season');
+  const rows = [['Games', 'G', f0], ['Minutes', 'MPG', f1], ['Points', 'PPG', f1], ['Rebounds', 'RPG', f1],
+    ['Assists', 'APG', f1], ['FG%', 'FG%', pct3], ['3P%', '3P%', pct3], ['FT%', 'FT%', pct3]];
+  const t = s1.append('table').attr('class', 'cmp');
+  t.append('thead').append('tr').html(`<th></th><th>College${cl ? ` ${cl.season}` : ''}</th><th>Rookie${rk ? ` ${rk.season}` : ''}</th>`);
+  const tb = t.append('tbody');
+  rows.forEach(([lab, key, fmt]) => {
+    const a = cl ? cl[key] : null, b = rk ? rk[key] : null;
+    const tr = tb.append('tr');
+    tr.append('td').text(lab + (['MPG', 'PPG', 'RPG', 'APG'].includes(key) ? ' per game' : ''));
+    tr.append('td').text(a == null ? '—' : fmt(a));
+    tr.append('td').attr('class', a != null && b != null && b > a && key !== 'G' ? 'up' : null).text(b == null ? '—' : fmt(b));
+  });
+  if (!rk) s1.append('p').attr('class', 'note').text('Never played a WNBA regular-season game.');
+  // ---- 동료 대비 우위 (σ) ----
+  if (d.cz && d.rz) {
+    const s2 = c.append('div').attr('class', 'side-sec');
+    s2.append('h5').text('Edge over her league, college → rookie');
+    const ST = [['PTS40', 'Scoring'], ['TRB40', 'Rebounding'], ['AST40', 'Playmaking'], ['FG%', 'FG%'], ['3P%', '3P%'], ['FT%', 'FT%']];
+    const xs = d3.scaleLinear().domain([-2, 3]).range([4, 176]).clamp(true);
+    ST.forEach(([key, lab]) => {
+      const a = d.cz[key] && d.cz[key].z, b = d.rz[key] && d.rz[key].z;
+      if (a == null || b == null) return;
+      const row = s2.append('div').attr('class', 'edge-row');
+      row.append('span').text(lab);
+      const sv = row.append('svg').attr('viewBox', '0 0 180 16').attr('height', 16).style('width', '100%');
+      sv.append('line').attr('x1', xs(0)).attr('x2', xs(0)).attr('y1', 1).attr('y2', 15).attr('stroke', 'var(--border)');
+      sv.append('line').attr('x1', xs(a)).attr('x2', xs(b)).attr('y1', 8).attr('y2', 8).attr('stroke', 'var(--text-secondary)').attr('stroke-width', 1.5);
+      sv.append('circle').attr('cx', xs(a)).attr('cy', 8).attr('r', 4).attr('fill', 'var(--text-secondary)').attr('fill-opacity', 0.6);
+      sv.append('circle').attr('cx', xs(b)).attr('cy', 8).attr('r', 4.5).attr('fill', 'var(--series-2)');
+      row.append('b').text(Math.abs(b - a) < 0.05 ? '0.0σ' : `${b - a > 0 ? '+' : '−'}${Math.abs(b - a).toFixed(1)}σ`);
+    });
+    s2.append('p').attr('class', 'note').html(`<span class="swatch" style="background:var(--text-secondary);opacity:.6"></span> college &nbsp;<span class="swatch" style="background:var(--series-2)"></span> rookie, in σ from each league's average`);
+  }
+  // ---- 슬롯 기대치 대비 ----
+  if (d.year <= CTX.lastDraft && CTX.expWS[d.pick] != null) {
+    const e = CTX.expWS[d.pick], v = d.ws ?? 0, diff = v - e;
+    const s3 = c.append('div').attr('class', 'side-sec');
+    s3.append('h5').text('Career value vs. her draft slot');
+    s3.append('p').attr('class', 'note').style('font-size', '13.5px').html(
+      `<b style="color:var(--text-primary)">${f1(v)}</b> Win Shares vs. <b style="color:var(--text-primary)">${f1(e)}</b> typical for pick ${d.pick}: ` +
+      `<b style="color:var(--text-primary)">${diff >= 0 ? '+' : '−'}${f1(Math.abs(diff))}</b> ${diff >= 0 ? 'above' : 'below'} the slot.`);
+  }
+  // ---- 이 선수가 나오는 차트: 선수 차트 전체를 페이지 순서로, 빠진 곳은 이유와 함께 ----
+  const order = [...document.querySelectorAll('main section')].map(e => e.id).filter(id => membership.has(id));
+  const ap = c.append('div').attr('class', 'side-sec appears');
+  ap.append('h5').text('Where she appears');
+  order.forEach(id => {
+    const m = membership.get(id), on = m.ids.has(d.id);
+    const row = ap.append(on ? 'a' : 'div').attr('class', on ? 'ap-row on' : 'ap-row off');
+    row.append('span').attr('class', 'ap-name').text(m.title);
+    row.append('span').attr('class', 'ap-note').text(on ? 'Go to chart' : d.undrafted && !['s3', 's4'].includes(id) ? 'Draft picks only' : m.why(d));
+    if (on) row.attr('href', `#${id}`).on('click', e => { e.preventDefault();
+      if (mobile) { dockMin = true; renderDock(true); }
+      document.getElementById(id).scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  });
+}
+
+function emptySide(c) {
+  const w = c.append('div').attr('class', 'side-empty');
+  w.append('h3').text('Pick a player');
+  w.append('p').text('Click any dot on the left, or search here. Her college and WNBA numbers will stay in this panel while you scroll.');
+  const inp = w.append('input').attr('type', 'search').attr('placeholder', 'Type a name');
+  combo(inp, CTX.people, d => { state.pinned = d; emit(); });
+  const sugg = CTX.people.filter(d => d.ws != null).sort((a, b) => b.ws - a.ws).slice(0, 6);
+  w.append('p').style('margin', '16px 0 0').text('Or start with:');
+  w.append('div').attr('class', 'sugg').selectAll('button').data(sugg).join('button').text(d => d.name)
+    .on('click', (e, d) => { state.pinned = d; emit(); });
+}
+
+function renderDock(force) {
+  const d = state.pinned, c = d3.select('#dock');
+  if (d === dockFor && force !== true) return;     // 호버 때마다 다시 그리지 않음
+  const mobile = matchMedia('(max-width: 700px)').matches, desktop = matchMedia('(min-width: 1000px)').matches;
+  if (d && d !== dockFor) dockMin = false;
+  dockFor = d;
+  document.body.classList.toggle('dock-open', !!d);
+  d3.select('#dock-backdrop').classed('show', !!d && mobile && !dockMin).on('click', () => { dockMin = true; renderDock(true); });
+  c.html('').classed('min', !desktop && dockMin);
+  if (!d) {
+    if (desktop) { c.attr('hidden', null); emptySide(c); } else c.attr('hidden', true);
+    return;
+  }
+  c.attr('hidden', null);
+  if (!desktop && dockMin) {
+    const tab = c.append('div').attr('class', 'tab');
+    tab.append('button').attr('class', 'open').attr('aria-label', `Show details for ${d.name}`)
+      .html(`<b>${d.name}</b><span>${d.undrafted ? `Undrafted, ${d.year}` : `Pick ${d.pick}, ${d.year}`}</span>`).on('click', () => { dockMin = false; renderDock(true); });
+    tab.append('button').attr('class', 'x').attr('aria-label', 'Clear selected player').text('×').on('click', () => togglePin(null));
+    return;
+  }
+  playerBody(c, d, !desktop);
+  // 선수가 바뀌면 패널 내용이 서서히 나타남
+  if (!REDUCED) c.style('opacity', 0.15).transition().duration(260).ease(EASE).style('opacity', 1);
+}
+listeners.push(() => renderDock());
+matchMedia('(max-width: 700px)').addEventListener('change', () => renderDock(true));
+matchMedia('(min-width: 1000px)').addEventListener('change', () => renderDock(true));
+
+
+
+
+// ---------- 자동완성 목록 (브라우저 기본 datalist 대신, 입력창 바로 아래에 붙음) ----------
+let __comboN = 0;
+function combo(input, pool, onPick, subFn) {
+  const el = input.node();
+  const wrap = document.createElement('span'); wrap.className = 'combo';
+  el.parentNode.insertBefore(wrap, el); wrap.appendChild(el);
+  const lid = `combo-${++__comboN}`;
+  const list = d3.select(wrap).append('ul').attr('id', lid).attr('role', 'listbox');
+  input.attr('role', 'combobox').attr('aria-autocomplete', 'list').attr('aria-controls', lid).attr('aria-expanded', 'false').attr('autocomplete', 'off');
+  const sorted = pool.slice().sort((a, b) => d3.ascending(a.name, b.name));
+  let items = [], active = -1;
+  const close = () => { list.classed('open', false); input.attr('aria-expanded', 'false'); active = -1; };
+  function render() {
+    const q = el.value.trim().toLowerCase();
+    const key = d => (d.name + ' ' + (d.alt || '')).toLowerCase();      // alt: 학교 정식 이름·별칭 등 추가 검색어
+    items = (q ? sorted.filter(d => key(d).includes(q))
+      .sort((a, b) => (a.name.toLowerCase().startsWith(q) ? 0 : 1) - (b.name.toLowerCase().startsWith(q) ? 0 : 1)) : sorted).slice(0, 40);
+    const li = list.selectAll('li').data(items.length ? items : [null]).join('li')
+      .attr('role', 'option').attr('class', d => d ? null : 'empty').attr('aria-selected', (d, i) => i === active)
+      .html(d => d ? `<span>${d.name}</span><span class="sub">${subFn ? subFn(d) : d.undrafted ? `Undrafted, ${d.year}` : `No. ${d.pick}, ${d.year}`}</span>` : (subFn ? 'No match' : 'Not in this chart'));
+    li.on('mousedown', (ev, d) => { ev.preventDefault(); if (d) pick(d); });
+    list.classed('open', true); input.attr('aria-expanded', 'true');
+  }
+  function pick(d) { el.value = d.name; close(); onPick(d); }
+  input.on('focus', render).on('input', () => { active = -1; render(); }).on('blur', close)
+    .on('keydown', ev => {
+      if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+        ev.preventDefault(); if (!list.classed('open')) render();
+        active = Math.max(0, Math.min(items.length - 1, active + (ev.key === 'ArrowDown' ? 1 : -1)));
+        list.selectAll('li').attr('aria-selected', (d, i) => i === active);
+        const n = list.selectAll('li').nodes()[active]; if (n) n.scrollIntoView({ block: 'nearest' });
+      } else if (ev.key === 'Enter') {
+        ev.preventDefault(); const d = items[active >= 0 ? active : 0]; if (d) pick(d);
+      } else if (ev.key === 'Escape') close();
+    });
+}
+
+// ---------- 학교 검색: 고르면 onChange(학교), × 로 해제 ----------
+const SCHOOL_ALT = { 'UConn': 'Connecticut', 'UNC': 'North Carolina', 'LSU': 'Louisiana State', 'USC': 'Southern California',
+  'Ole Miss': 'Mississippi', 'Pitt': 'Pittsburgh', 'BYU': 'Brigham Young', 'TCU': 'Texas Christian', 'VCU': 'Virginia Commonwealth',
+  'NC State': 'North Carolina State', 'UCLA': 'California Los Angeles', 'IUPUI': 'Indianapolis', 'Miami (FL)': 'Miami Florida',
+  'Texas-El Paso': 'UTEP', 'UC-Davis': 'Davis', 'Green Bay': 'Wisconsin Green Bay' };
+// 표준정규 누적분포 (Abramowitz–Stegun 근사)
+function normCdf(z) {
+  const t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989423 * Math.exp(-z * z / 2);
+  const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+  return z > 0 ? 1 - p : p;
+}
+function schoolSearch(host, pool, onChange, label = 'Find a school') {
+  const counts = d3.rollup(pool.filter(d => d.college), v => v.length, d => d.college);
+  // 데이터셋의 팀 이름(예: 'UConn Huskies')과 흔한 정식 이름도 검색되게
+  const full = new Map(pool.filter(d => d.college && d.college_last && d.college_last.team).map(d => [d.college, d.college_last.team]));
+  const items = [...counts].map(([name, n]) => ({ name, n, alt: [full.get(name), SCHOOL_ALT[name]].filter(Boolean).join(' ') }));
+  const lab = host.append('label').attr('class', 'ctl').text(label);
+  const inp = lab.append('input').attr('type', 'search').attr('placeholder', 'Type a school');
+  let cur = null;
+  combo(inp, items, it => { cur = it.name; onChange(it.name); }, it => `${it.n} player${it.n > 1 ? 's' : ''}`);
+  // 입력칸을 비우거나 검색칸의 ✕를 누르면 해제
+  const off = () => { if (!inp.property('value') && cur) { cur = null; onChange(null); } };
+  inp.on('search.clear', off).on('input.clear', off);
+  return { set: v => { inp.property('value', v || ''); cur = v || null; } };
+}
+
+// ---------- per-chart player search ----------
+let __searchN = 0;
+function addSearch(sectionId, pool, note) {
+  const ctl = d3.select(`#${sectionId}`).insert('div', `#${sectionId}-legend`).attr('class', 'controls');
+  const lab = ctl.append('label').attr('class', 'ctl').text('Find a player');
+  const inp = lab.append('input').attr('type', 'search').attr('placeholder', 'Type a name');
+  if (note) ctl.append('span').attr('class', 'note').style('margin', 0).text(`Includes ${note}.`);
+  combo(inp, pool, d => { state.pinned = d; emit(); });
+}
+
+
+// ---------- 점 색: 라운드 / 라운드+연도(진하기) / 연도 ----------
+const colorState = { mode: 'round', y0: 2014, y1: 2026, age: [20.5, 24], hpos: [-3, 3] };
+// 나이·포지션 대비 키 색: 밝을수록 어리다 / 같은 포지션 평균보다 크다 (viridis: 밝기만으로도 읽히고 색각 이상에도 안전)
+const profRamp = t => d3.interpolateViridis(0.08 + 0.88 * Math.max(0, Math.min(1, t)));
+const NO_DATA = '#8c9099';
+const posGroup = p => { const c = String(p || '').trim().charAt(0).toUpperCase(); return 'GFC'.includes(c) && c ? c : null; };      // Guard / Forward / Center, 첫 표기 기준
+// 같은 포지션(첫 표기 기준: Guard / Forward / Center) 평균 키와의 차이, 인치
+function initProfile(list) {
+  const by = d3.rollup(list.filter(d => d.height && posGroup(d.pos)), v => d3.mean(v, d => d.height), d => posGroup(d.pos));
+  list.forEach(d => { const m = by.get(posGroup(d.pos)); d.hpos = d.height && m != null ? d.height - m : null; });
+  const ages = list.map(d => d.age).filter(v => v != null).sort(d3.ascending), hp = list.map(d => d.hpos).filter(v => v != null).sort(d3.ascending);
+  if (ages.length) colorState.age = [d3.quantile(ages, 0.05), d3.quantile(ages, 0.95)];
+  if (hp.length) { const e = Math.max(Math.abs(d3.quantile(hp, 0.05)), Math.abs(d3.quantile(hp, 0.95))); colorState.hpos = [-e, e]; }
+}
+const repaints = new Map();
+const cssColor = v => getComputedStyle(document.querySelector('.viz-root')).getPropertyValue(v).trim();
+const yearT = d => (d.year - colorState.y0) / Math.max(1, colorState.y1 - colorState.y0);
+const yearRamp = t => d3.interpolateMagma(0.85 - 0.7 * t);       // 옛날 = 옅은 주황, 최근 = 진한 보라
+function dotFill(d) {
+  if (colorState.mode === 'year') return yearRamp(yearT(d));
+  if (colorState.mode === 'age') { const [a, b] = colorState.age; return d.age == null ? NO_DATA : profRamp((b - d.age) / (b - a)); }
+  if (colorState.mode === 'hpos') { const [a, b] = colorState.hpos; return d.hpos == null ? NO_DATA : profRamp((d.hpos - a) / (b - a)); }
+  if (colorState.mode === 'shade') {
+    const base = cssColor(d.undrafted ? UNDRAFTED_COLOR : ROUNDS[roundKey(d.round) - 1].color), bg = cssColor('--surface-1');
+    return d3.interpolateRgb(d3.interpolateRgb(bg, base)(0.22), base)(yearT(d));   // 옛날일수록 배경 쪽으로 옅게
+  }
+  return roundColor(d);
+}
+function colorLegendHTML() {
+  const { y0, y1 } = colorState;
+  if (colorState.mode === 'round') return '';
+  const bar = `<span style="width:140px;height:10px;border-radius:3px;display:inline-block;background:linear-gradient(90deg,${d3.range(0, 1.01, 0.1).map(profRamp).join(',')})"></span>`;
+  const nd = `<span><span class="swatch" style="background:${NO_DATA}"></span>No data</span>`;
+  if (colorState.mode === 'age') return `<span>Older (${colorState.age[1].toFixed(0)}+)</span>${bar}<span>Younger (${colorState.age[0].toFixed(0)}) at draft</span>${nd}`;
+  if (colorState.mode === 'hpos') return `<span>${colorState.hpos[0].toFixed(0)} in</span>${bar}<span>+${colorState.hpos[1].toFixed(0)} in vs. her position's average height</span>${nd}`;
+  if (colorState.mode === 'year')
+    return `<span>${y0}</span><span style="width:140px;height:10px;border-radius:3px;display:inline-block;background:linear-gradient(90deg,${d3.range(0, 1.01, 0.1).map(yearRamp).join(',')})"></span><span>${y1} draft</span>`;
+  const bg = cssColor('--surface-1');
+  return ROUNDS.map(r => { const b = cssColor(r.color);
+    return `<span style="width:60px;height:10px;border-radius:3px;display:inline-block;background:linear-gradient(90deg,${d3.interpolateRgb(bg, b)(0.22)},${b})"></span>`; }).join('') +
+    `<span>lighter = earlier draft (${y0}), darker = recent (${y1})</span>`;
+}
+function setColorMode(m) {
+  colorState.mode = m;
+  document.body.dataset.color = m;     // 라운드 색이 아닐 때는 라운드 범례 숨김
+  d3.selectAll('select.color-mode').property('value', m);
+  d3.selectAll('.color-legend').html(colorLegendHTML());
+  repaints.forEach(f => f());
+}
+function colorSelect(sectionId) {
+  let ctl = d3.select(`#${sectionId} .controls`);
+  if (ctl.empty()) ctl = d3.select(`#${sectionId}`).insert('div', `#${sectionId}-legend`).attr('class', 'controls');
+  ctl.append('label').attr('class', 'ctl').text('Color dots by')
+    .append('select').attr('class', 'color-mode').on('change', e => setColorMode(e.target.value))
+    .selectAll('option').data([['round', 'Draft round'], ['shade', 'Round + draft year'], ['year', 'Draft year']]).join('option')
+    .attr('value', d => d[0]).property('selected', d => d[0] === colorState.mode).text(d => d[1]);
+  d3.select(`#${sectionId}`).insert('div', `#${sectionId}-legend + *`).attr('class', 'legend color-legend').html(colorLegendHTML());
+}
+
+// ---------- reusable scatter ----------
+function scatter(o) {
+  const W = 820, H = o.height || 480, M = { t: 18, r: 24, b: 52, l: 64 };
+  // 다시 그릴 때 잠깐 높이가 0이 되면 페이지가 덜컹거리므로, 바꾸는 동안 기존 높이를 붙잡아 둠
+  const hostEl = d3.select(o.el).node(), h0 = hostEl.getBoundingClientRect().height;
+  if (h0) hostEl.style.minHeight = h0 + 'px';
+  // 추세선·범위 띠(data-key 있는 path)는 다시 그릴 때 예전 모양에서 새 모양으로 이어서 움직이도록 기억
+  const oldPaths = new Map();
+  d3.select(o.el).selectAll('svg [data-key]').each(function () { oldPaths.set(this.getAttribute('data-key'), this.getAttribute('d')); });
+  // 예전 이름표·점선 묶음과 새 그림에서 사라질 선은 새 그림 위에서 서서히 사라지게 하려고 떼어 둠
+  const oldSvg = d3.select(o.el).select('svg').node();
+  const oldDeco = oldSvg ? [...oldSvg.querySelectorAll(':scope > g.deco-under, :scope > g.deco-over')] : [];
+  const oldKeyed = oldSvg ? [...oldSvg.querySelectorAll('[data-key]')] : [];
+  const oldViewBox = oldSvg ? oldSvg.getAttribute('viewBox') : null;
+  d3.select(o.el).selectAll('svg').remove();
+  requestAnimationFrame(() => { hostEl.style.minHeight = ''; });
+  const svg = d3.select(o.el).append('svg').attr('data-anim', '').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', o.aria);
+  const x = d3.scaleLinear().domain(o.xDomain).range([M.l, W - M.r]);
+  const y = d3.scaleLinear().domain(o.yDomain).range([H - M.b, M.t]);
+  if (o.yNice !== false) y.nice();
+  svg.append('g').attr('class', 'grid').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(6).tickSize(-(W - M.l - M.r)).tickFormat(''));
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - M.b})`).call((o.xTickValues ? d3.axisBottom(x).tickValues(o.xTickValues) : d3.axisBottom(x).ticks(o.xTicks || 10)).tickSizeOuter(0).tickFormat(o.xFormat || null));
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(6).tickSizeOuter(0).tickFormat(o.yFormat || null));
+  svg.append('text').attr('class', 'axis-title').attr('x', (M.l + W - M.r) / 2).attr('y', H - 10).attr('text-anchor', 'middle').text(o.xLabel);
+  svg.append('text').attr('class', 'axis-title').attr('transform', `translate(18,${(M.t + H - M.b) / 2}) rotate(-90)`).attr('text-anchor', 'middle').text(o.yLabel);
+  const under = svg.append('g').attr('class', 'deco-under'), dots = svg.append('g'), over = svg.append('g').attr('class', 'deco-over'), focus = svg.append('g').attr('pointer-events', 'none');
+  if (o.decorate) o.decorate({ svg, under, over, x, y, W, H, M });
+  // 이어서 움직일 선은 서서히 나타나는 묶음에서 빼서 점 아래에 따로 둠
+  svg.selectAll('[data-key]').each(function () {
+    svg.node().insertBefore(this, dots.node());
+    const prev = oldPaths.get(this.getAttribute('data-key')), next = this.getAttribute('d');
+    if (prev && prev !== next && !REDUCED) d3.select(this).attr('d', prev).transition().duration(DUR).ease(EASE).attrTween('d', () => d3.interpolateString(prev, next));
+    else if (!prev && oldPaths.size && !REDUCED) d3.select(this).style('opacity', 0).transition().duration(DUR).ease(EASE).style('opacity', 1);
+  });
+  if (PREV_POS.has(o.el)) [under, over].forEach(g => g.attr('opacity', 0).transition().duration(DUR).ease(EASE).attr('opacity', 1));
+  // 사라지는 것들: 예전 이름표·점선, 새 그림에 없는 선 → 같은 화면 비율일 때만 겹쳐 놓고 서서히 사라지게
+  if (!REDUCED && oldViewBox === svg.attr('viewBox')) {
+    const newKeys = new Set(svg.selectAll('[data-key]').nodes().map(n => n.getAttribute('data-key')));
+    const ghosts = [...oldDeco, ...oldKeyed.filter(n => !newKeys.has(n.getAttribute('data-key')))];
+    ghosts.forEach(n => { n.removeAttribute('opacity'); svg.node().insertBefore(n, focus.node()); d3.select(n).attr('pointer-events', 'none')
+      .style('opacity', 1).transition().duration(DUR * 0.7).ease(EASE).style('opacity', 0).remove(); });
+  }
+  const overlay = svg.append('rect').attr('x', M.l).attr('y', M.t).attr('width', W - M.l - M.r).attr('height', H - M.t - M.b).attr('fill', 'transparent');
+  let vis = [], del = null;
+  const P = new Map();   // 차트별 좌표 (같은 선수 객체를 여러 차트가 공유하므로)
+
+  function update(data) {
+    vis = data;
+    P.clear();
+    vis.forEach(d => P.set(d, { x: x(o.x(d)) + (o.jitter && !d.undrafted ? ((d.year * 7919 + d.pick * 31) % 11 - 5) * 0.9 : 0), y: y(o.y(d)) }));
+    const prev = PREV_POS.get(o.el) || new Map(), R = o.r || 4.5;
+    const opOf = d => typeof o.opacity === 'function' ? o.opacity(d) : (o.opacity || 0.85);
+    dots.selectAll('circle').data(vis, d => d.id).join(
+      // 새 점: 직전 그림에 있던 선수면 그 자리에서 출발, 아니면 제자리에서 커지며 등장
+      e => e.append('circle').attr('cx', d => (prev.get(d.id) || P.get(d)).x).attr('cy', d => (prev.get(d.id) || P.get(d)).y)
+        .attr('r', d => prev.has(d.id) ? R : 0).attr('fill-opacity', d => prev.has(d.id) ? (prev.get(d.id).op ?? opOf(d)) : opOf(d)),
+      u => u, ex => ex.transition().duration(DUR_FAST * 2).attr('r', 0).remove())
+      .attr('fill', o.fill || dotFill).attr('stroke', 'var(--surface-1)').attr('stroke-width', 1.5)
+      .transition().duration(DUR).ease(EASE).attr('cx', d => P.get(d).x).attr('cy', d => P.get(d).y).attr('r', R).attr('fill-opacity', opOf);
+    PREV_POS.set(o.el, new Map(vis.map(d => [d.id, { ...P.get(d), op: opOf(d) }])));
+    del = d3.Delaunay.from(vis, d => P.get(d).x, d => P.get(d).y);
+    registerMembers(o.el.replace('#', '').replace('-chart', ''), vis, o.why);
+    drawFocus();
+  }
+  function drawFocus() {
+    const pts = [state.pinned, state.hover].filter(d => d && vis.includes(d));
+    focus.selectAll('circle').data(pts, d => d.id).join('circle').attr('cx', d => P.get(d).x).attr('cy', d => P.get(d).y)
+      .attr('r', (o.r || 4.5) + 4).attr('fill', 'none').attr('stroke', 'var(--focus)').attr('stroke-width', 2);
+    const lab = state.pinned && vis.includes(state.pinned) && !(o.labeled && o.labeled.has(state.pinned.id)) ? [state.pinned] : [];
+    focus.selectAll('text').data(lab, d => d.id).join('text').attr('class', 'pin-label')
+      .attr('x', d => P.get(d).x > W - 200 ? P.get(d).x - 12 : P.get(d).x + 12).attr('text-anchor', d => P.get(d).x > W - 200 ? 'end' : 'start')
+      .attr('y', d => P.get(d).y + 4).text(d => d.name);
+  }
+  function nearest(ev) {
+    if (!vis.length) return null;
+    const [mx, my] = d3.pointer(ev, svg.node());
+    const d = vis[del.find(mx, my)];
+    const p = P.get(d);
+    return Math.hypot(p.x - mx, p.y - my) < 26 ? d : null;
+  }
+  overlay.on('mousemove', ev => {
+    const d = nearest(ev); setHover(d);
+    d ? showTip(ev, o.tip(d)) : hideTip();
+  }).on('mouseleave', () => { setHover(null); hideTip(); })
+    .on('click', ev => { const d = nearest(ev); if (d) togglePin(d); });
+  keyed.set(o.el, drawFocus);
+  if (!o.fill) repaints.set(o.el, () => dots.selectAll('circle').attr('fill', dotFill));
+  return { update, x, y, svg, P };
+}
+
+
+// ---------- 브라우저에서 추세선 다시 계산 (지표를 바꿀 때) ----------
+function lowessJS(xs, ys, grid, frac = 0.35) {
+  const n = xs.length, k = Math.max(10, Math.floor(frac * n));
+  return grid.map(x0 => {
+    const d = xs.map(x => Math.abs(x - x0)), h = d.slice().sort((a, b) => a - b)[Math.min(k, n) - 1] + 1e-9;
+    const w = d.map(v => Math.max(0, 1 - (v / h) ** 3) ** 3), W = d3.sum(w);
+    const xm = d3.sum(xs, (x, i) => w[i] * x) / W, ym = d3.sum(ys, (y, i) => w[i] * y) / W;
+    const b = d3.sum(xs, (x, i) => w[i] * (x - xm) * (ys[i] - ym)) / Math.max(1e-9, d3.sum(xs, (x, i) => w[i] * (x - xm) ** 2));
+    return { x: x0, y: ym + b * (x0 - xm) };
+  });
+}
+function bandJS(xs, ys, grid, half, minN = 8) {
+  return grid.flatMap(x0 => {
+    const v = ys.filter((y, i) => Math.abs(xs[i] - x0) <= half).sort(d3.ascending);
+    return v.length >= minN ? [{ x: x0, q25: d3.quantile(v, 0.25), q75: d3.quantile(v, 0.75) }] : [];
+  });
+}
+const spearmanJS = (a, b) => {
+  const rk = v => { const idx = v.map((x, i) => [x, i]).sort((p, q) => p[0] - q[0]), r = Array(v.length);
+    for (let i = 0; i < idx.length;) { let j = i; while (j + 1 < idx.length && idx[j + 1][0] === idx[i][0]) j++;
+      for (let t = i; t <= j; t++) r[idx[t][1]] = (i + j) / 2; i = j + 1; } return r; };
+  const ra = rk(a), rb = rk(b), ma = d3.mean(ra), mb = d3.mean(rb);
+  return d3.sum(ra, (v, i) => (v - ma) * (rb[i] - mb)) / Math.sqrt(d3.sum(ra, v => (v - ma) ** 2) * d3.sum(rb, v => (v - mb) ** 2));
+};
+// 대학 지표 선택지
+const COLLEGE_MEASURES = [
+  { key: 'per', label: 'PER+ (schedule-adjusted)', short: 'PER+', ref: 100, refText: 'D-I average = 100', fmt: f0 },
+  { key: 'per_raw', label: 'PER+ (unadjusted)', short: 'PER+', ref: 100, refText: 'D-I average = 100', fmt: f0 },
+  { key: 'pts40', label: 'Points per 40 minutes', short: 'Points per 40', ref: null, fmt: f1 },
+];
+function measureSelect(sectionId, label, options, value, onChange) {
+  let ctl = d3.select(`#${sectionId} .controls`);
+  if (ctl.empty()) ctl = d3.select(`#${sectionId}`).insert('div', `#${sectionId}-legend`).attr('class', 'controls');
+  const lab = ctl.insert('label', ':first-child').attr('class', 'ctl').text(label);
+  lab.append('select').on('change', e => onChange(options.find(o => o.key === e.target.value)))
+    .selectAll('option').data(options).join('option').attr('value', o => o.key).property('selected', o => o.key === value).text(o => o.label);
+}
+
+// ---------- helpers for decoration ----------
+const bandPath = (x, y, k = 'x') => d3.area().x(d => x(d[k])).y0(d => y(d.q25)).y1(d => y(d.q75)).curve(d3.curveMonotoneX);
+const linePath = (x, y) => d3.line().x(d => x(d.x)).y(d => y(d.y)).curve(d3.curveMonotoneX);
+function refLine(g, x1, x2, yv, text, anchor = 'end') {
+  g.append('line').attr('x1', x1).attr('x2', x2).attr('y1', yv).attr('y2', yv).attr('stroke', 'var(--text-secondary)').attr('stroke-dasharray', '4 4');
+  if (text) g.append('text').attr('class', 'annot').attr('x', anchor === 'end' ? x2 : x1 + 4).attr('y', yv - 6).attr('text-anchor', anchor).text(text);
+}
+function nameLabels(g, pts, x, y, xv, yv, W, below = false) {
+  // 겹치지 않게 간단히 밀어내기 (같은 차트 안에서 이미 놓인 라벨과 비교)
+  g.__placed = g.__placed || [];
+  pts.forEach(d => {
+    const px = x(xv(d)), py = y(yv(d)), right = px > W - 190;
+    const w = d.name.length * 6.4;
+    let lx = right ? px - 10 - w : px + 10, ly = below ? py + 18 : py - 8;
+    for (let k = 0; k < 8; k++) {
+      const hit = g.__placed.some(b => lx < b.x + b.w && lx + w > b.x && Math.abs(ly - b.y) < 14);
+      if (!hit) break;
+      ly += below ? 14 : -14;
+    }
+    g.__placed.push({ x: lx, y: ly, w });
+    g.append('text').attr('class', 'pin-label').style('font-weight', 500).style('font-size', '12px')
+      .attr('x', lx).attr('y', ly).text(d.name);
+  });
+}
+
+Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'survival_grid', 'survival_by_pick', 'survival_surface'].map(n => d3.json(`data/${n}.json?v=${Date.now()}`))
+  .concat(d3.json(`data/sankey.json?v=${Date.now()}`).catch(() => null))
+  .concat(d3.json(`data/undrafted.json?v=${Date.now()}`).catch(() => [])))
+.then(([people, trendPick, surv, trendPro, value, grid, byPick, surface, sankeyData, undrafted]) => {
+  const und = (undrafted || []).filter(d => d && d.year);
+  const ncaa = people.filter(d => d.per != null);
+  colorState.y0 = d3.min(people, d => d.year); colorState.y1 = d3.max(people, d => d.year);
+  const years = d3.range(d3.min(people, d => d.year), d3.max(people, d => d.year) + 1);
+  d3.select('#dek').text(`${people.length} WNBA draftees, ${years[0]}–${years.at(-1)}. Does a player's final college season predict where she is drafted, and how she performs as a pro?`);
+  CTX.people = people.concat(und); CTX.lastDraft = value.last_draft;
+  initProfile(people.concat(und));
+  {
+    const vp = people.filter(d => d.year <= value.last_draft);
+    lowessJS(vp.map(d => d.pick), vp.map(d => d.ws ?? 0), d3.range(1, d3.max(vp, d => d.pick) + 1), 0.3)
+      .forEach(e => { CTX.expWS[e.x] = Math.max(0, e.y); });
+  }
+  renderDock(true);
+  const MAJOR6 = ['SEC', 'Big Ten', 'ACC', 'Big 12', 'Big East', 'Pac-12'];
+  const CONF_GROUPS = [...MAJOR6, 'Other D-I', 'International'];
+  // 대학 마지막 시즌 컨퍼런스 (큰 6개 밖은 Other D-I, 대학 기록 없으면 International)
+  const confOf = d => !d.college ? 'International' : MAJOR6.includes(d.college_last && d.college_last.conf) ? d.college_last.conf : 'Other D-I';
+
+
+  // ===================== S0 pipeline sankey =====================
+  // 컨퍼런스(또는 학교) → 라운드 → WNBA 커리어.
+  // 막대를 누르면 필터: 같은 열 안에서는 '또는', 열끼리는 '그리고'. 아무것도 안 고른 열은 전부 고른 것과 같음.
+  if (sankeyData && d3.sankey) {
+    const sd = sankeyData;
+    const MAJOR = ['SEC', 'Big Ten', 'ACC', 'Big 12', 'Big East', 'Pac-12'];
+    const OUTS = ['5+ seasons', 'Active, under 5', 'Out after 3–4', 'Out after 1–2', 'Never played'], RDS = ['Round 1', 'Round 2', 'Round 3+'];
+    const lastYear = d3.max(people, d => d.year);
+    // 오른쪽 열: 5시즌 이상 / 아직 뛰는 중(2026 출전)인데 5시즌 미만 / 2026에 안 뛰었고 3–4시즌 / 1–2시즌 / 한 경기도 못 뜀
+    const outOf = d => !d.yrs ? 'Never played' : d.yrs >= 5 ? '5+ seasons' : d.active ? 'Active, under 5' : d.yrs >= 3 ? 'Out after 3–4' : 'Out after 1–2';
+    const cohort = people.filter(d => d.year >= sd.first).map(d => {
+      const c = d.college_last && d.college_last.conf;
+      return { d, conf: !d.college ? 'International' : MAJOR.includes(c) ? c : 'Other D-I', school: d.college || 'International',
+        rd: d.round === 1 ? 'Round 1' : d.round === 2 ? 'Round 2' : 'Round 3+',
+        out: outOf(d) };
+    });
+    const confs = sd.order.filter(n => cohort.some(q => q.conf === n));
+    const total = cohort.length, MAX_SCHOOLS = 8, OTHER = 'Other schools';
+    // 컨퍼런스별로 펼쳤을 때 보일 학교 (많으면 상위 7곳 + 나머지)
+    const SCHOOLS = new Map(confs.map(c => {
+      const by = d3.rollups(cohort.filter(q => q.conf === c), v => v.length, q => q.school).sort((p, q) => q[1] - p[1] || d3.ascending(p[0], q[0]));
+      return [c, { list: by.map(x => x[0]), keep: new Set(by.slice(0, by.length > MAX_SCHOOLS ? MAX_SCHOOLS - 1 : MAX_SCHOOLS).map(x => x[0])) }];
+    }));
+    const canSplit = c => c !== 'International' && SCHOOLS.get(c).list.length > 1;
+    const leftTok = q => SCHOOLS.get(q.conf).keep.has(q.school) ? `school:${q.school}` : `other:${q.conf}`;
+    const F = { left: new Set(), rd: new Set(), out: new Set() };     // 필터
+    let exp = null;                                                    // 학교별로 펼친 컨퍼런스
+    const match = q => (!F.left.size || F.left.has(`conf:${q.conf}`) || F.left.has(leftTok(q)) || F.left.has(`sch:${q.school}`))
+      && (!F.rd.size || F.rd.has(q.rd)) && (!F.out.size || F.out.has(q.out));
+    const active = () => F.left.size + F.rd.size + F.out.size > 0;
+
+    const W = 900, M = { t: 10, r: 180, b: 10, l: 170 };
+    const svg = d3.select('#s0-chart').append('svg').attr('data-anim', '').attr('role', 'img')
+      .attr('aria-label', 'Flow of draftees from college conference or school to draft round to WNBA career length. Click bars to filter.');
+    const gs = {};
+    ['hit', 'base', 'hi', 'lhit', 'nodes', 'br', 'glyph', 'labels'].forEach(k => gs[k] = svg.append('g').attr('class', k));
+    gs.base.attr('fill', 'none'); gs.hi.attr('fill', 'none'); gs.lhit.attr('fill', 'none');
+    const chips = d3.select('#s0-conf').selectAll('button').data(confs).join('button').attr('class', 'chip')
+      .text(c => c).on('click', (e, c) => toggleConf(c));
+    d3.select('#s0-conf').append('button').attr('class', 'chip clear').text('Clear filters').on('click', () => { F.left.clear(); F.rd.clear(); F.out.clear(); s0School.set(''); paint(); });
+    // 학교 검색: 그 학교의 컨퍼런스를 학교별로 펼치고, 그 학교를 필터에 추가
+    const s0SchoolHost = d3.select('#s0').insert('div', '#s0-key').attr('class', 'controls');
+    const s0School = schoolSearch(s0SchoolHost, cohort.map(q => ({ college: q.conf === 'International' ? null : q.school })), sc => {
+      if (!sc) { [...F.left].filter(t => t.startsWith('sch:') || t.startsWith('school:')).forEach(t => F.left.delete(t)); return draw(); }
+      const q = cohort.find(o => o.school === sc); if (!q) return;
+      F.left.delete(`conf:${q.conf}`);
+      F.left.add(SCHOOLS.get(q.conf).keep.has(sc) ? `school:${sc}` : `sch:${sc}`);
+      if (exp !== q.conf && canSplit(q.conf)) { exp = q.conf; draw(); } else paint();
+    });
+
+    let graph, prevNodes = new Map(), prevLinks = new Map(), prevExp = null, late = new Set();
+    const geom = l => ({ x0: l.source.x1, x1: l.target.x0, y0: l.y0, y1: l.y1, width: l.width, value: l.value });
+    const pathOf = (g, frac = 1) => { const w = g.width * frac, off = (w - g.width) / 2;      // frac < 1 이면 띠의 위쪽에 붙임
+      return d3.sankeyLinkHorizontal()({ source: { x1: g.x0 }, target: { x0: g.x1 }, y0: g.y0 + off, y1: g.y1 + off }); };
+    // 부모 띠 하나를 자식 띠들로 쪼갤 때 i번째 자식이 차지하는 조각
+    const slice = (pg, kids, key) => {
+      let cum = 0; const tot = d3.sum(kids, k => k.value);
+      for (const k of kids) { const w = pg.width * k.value / tot;
+        if (k.key === key) return { x0: pg.x0, x1: pg.x1, width: w, value: k.value,
+          y0: pg.y0 - pg.width / 2 + cum + w / 2, y1: pg.y1 - pg.width / 2 + cum + w / 2 };
+        cum += w; }
+      return pg;
+    };
+    const lk = l => `${l.source.name}|${l.target.name}`;
+    const nameOf = q => exp === q.conf && canSplit(q.conf) ? (SCHOOLS.get(q.conf).keep.has(q.school) ? q.school : OTHER) : q.conf;
+
+    function layout() {
+      const leftOrder = confs.flatMap(c => c === exp && canSplit(c)
+        ? [...SCHOOLS.get(c).list.filter(x => SCHOOLS.get(c).keep.has(x)), ...(SCHOOLS.get(c).list.length > SCHOOLS.get(c).keep.size ? [OTHER] : [])] : [c]);
+      const order = new Map([...leftOrder, ...RDS, ...OUTS].map((n, i) => [n, i]));
+      const flows = new Map();
+      const add = (src, tgt, q) => { const k = src + '|' + tgt; if (!flows.has(k)) flows.set(k, { source: src, target: tgt, value: 0, ppl: [] });
+        const f = flows.get(k); f.value++; f.ppl.push(q); };
+      cohort.forEach(q => { const L = nameOf(q); add(L, q.rd, q); add(q.rd, q.out, q); });
+      const links = [...flows.values()];
+      const H = Math.max(500, 120 + leftOrder.length * 30);
+      const sk = d3.sankey().nodeId(d => d.name).nodeWidth(12).nodePadding(exp ? 12 : 16)
+        .nodeSort((p, q) => order.get(p.name) - order.get(q.name))
+        .linkSort((p, q) => order.get(p.source.name) - order.get(q.source.name) || order.get(p.target.name) - order.get(q.target.name))
+        .extent([[M.l, M.t], [W - M.r, H - M.b]]);
+      graph = sk({ nodes: [...order.keys()].filter(n => links.some(l => l.source === n || l.target === n)).map(name => ({ name })), links });
+      graph.H = H;
+    }
+    // 막대가 가리키는 필터 토큰
+    const tokOf = n => n.depth === 1 ? ['rd', n.name] : n.depth === 2 ? ['out', n.name]
+      : n.name === OTHER ? ['left', `other:${exp}`] : confs.includes(n.name) ? ['left', `conf:${n.name}`] : ['left', `school:${n.name}`];
+    const isSchool = n => n.depth === 0 && !confs.includes(n.name);
+    const kidToks = c => [...[...SCHOOLS.get(c).keep].map(x => `school:${x}`), ...(SCHOOLS.get(c).list.length > SCHOOLS.get(c).keep.size ? [`other:${c}`] : [])];
+    const confPart = c => F.left.has(`conf:${c}`) || kidToks(c).some(t => F.left.has(t)) || cohort.some(q => q.conf === c && F.left.has(`sch:${q.school}`));     // 컨퍼런스 전체 또는 일부 학교가 골라져 있음
+    const isOn = n => { const [k, t] = tokOf(n);
+      if (n.depth === 0 && confs.includes(n.name)) return confPart(n.name);
+      return F[k].has(t) || (isSchool(n) && F.left.has(`conf:${exp}`)); };
+    // 한 컨퍼런스의 학교를 전부 고르면 컨퍼런스 하나로 정리
+    function normalize() { confs.filter(canSplit).forEach(c => { const k = kidToks(c);
+      if (k.length && k.every(t => F.left.has(t))) { k.forEach(t => F.left.delete(t)); F.left.add(`conf:${c}`); } }); }
+    const shareOf = l => active() ? l.ppl.filter(match).length : 0;
+    function toggleNode(n) {
+      const [k, t] = tokOf(n);
+      if (isSchool(n) && F.left.has(`conf:${exp}`)) {          // 컨퍼런스 전체가 골라져 있으면: 이 학교만 빼고 나머지 학교로 풀어줌
+        F.left.delete(`conf:${exp}`);
+        graph.nodes.filter(m => isSchool(m) && m !== n).forEach(m => F.left.add(tokOf(m)[1]));
+      } else if (n.depth === 0 && confs.includes(n.name)) { toggleConf(n.name); return; }
+      else if (F[k].has(t)) F[k].delete(t); else F[k].add(t);
+      normalize(); paint();
+    }
+    function toggleConf(c) {
+      if (confPart(c)) { F.left.delete(`conf:${c}`); kidToks(c).forEach(t => F.left.delete(t));     // 일부라도 골라져 있으면 전부 해제
+        cohort.filter(q => q.conf === c).forEach(q => F.left.delete(`sch:${q.school}`)); }
+      else F.left.add(`conf:${c}`);
+      paint();
+    }
+    function toggleExp(c) { exp = exp === c ? null : c; draw(); }
+
+    function draw() {
+      layout();
+      const T = () => d3.transition().duration(DUR).ease(EASE);
+      const now = new Map(graph.nodes.map(n => [n.name, n]));
+      const opened = exp && exp !== prevExp ? exp : null, closed = prevExp && prevExp !== exp ? prevExp : null;
+      // 펼치기: 새 학교 막대는 직전 컨퍼런스 막대 자리에서 / 접기: 사라지는 학교 막대는 새 컨퍼런스 막대 자리로
+      const box = list => list.length ? { x0: list[0].x0, x1: list[0].x1, y0: d3.min(list, n => n.y0), y1: d3.max(list, n => n.y1) } : null;
+      const startOf = n => prevNodes.get(n.name) || (opened && isSchool(n) ? prevNodes.get(opened) : null)
+        || (closed && n.name === closed ? box([...prevNodes.values()].filter(p => !confs.includes(p.name) && p.depth === 0)) : null) || n;
+      const endOf = p => (closed && p.depth === 0 && !confs.includes(p.name) ? now.get(closed) : null)
+        || (opened && p.name === opened ? box(graph.nodes.filter(isSchool)) : null) || p;
+      // 띠: 펼칠 때 컨퍼런스→라운드 띠가 학교 띠들로 갈라지고, 접을 때 다시 합쳐짐
+      // 자식 띠 순서 = 학교 막대 위→아래 순서 (그래야 갈라질 때 서로 엇갈리지 않음)
+      const kidsNow = t => graph.links.filter(l => l.target.name === t && isSchool(l.source)).sort((p, q) => p.source.y0 - q.source.y0)
+        .map(l => ({ key: lk(l), value: l.value, share: shareOf(l) }));
+      const kidsPrev = t => [...prevLinks.entries()].filter(([k, g]) => g.target === t && g.school).sort((p, q) => p[1].srcY - q[1].srcY)
+        .map(([k, g]) => ({ key: k, value: g.value, share: g.share }));
+      // 강조 띠 조각: 부모 강조 띠(위쪽 정렬) 안에서 자식 몫만큼
+      const hiSlice = (pg, kids, key) => {
+        let cum = 0; const t0 = pg.y0 - pg.width / 2, t1 = pg.y1 - pg.width / 2;
+        for (const k of kids) { const w = pg.width * k.share / pg.value;
+          if (k.key === key) return { x0: pg.x0, x1: pg.x1, width: w, y0: t0 + cum + w / 2, y1: t1 + cum + w / 2 };
+          cum += w; }
+        return null;
+      };
+      const parentPrev = l => opened && isSchool(l.source) ? prevLinks.get(`${opened}|${l.target.name}`) : null;
+      const parentNow = g => closed && g.school && now.has(closed) ? graph.links.find(l => lk(l) === `${closed}|${g.target}`) : null;
+      const linkStart = (l, base) => { const own = prevLinks.get(lk(l)); if (own) return base ? own : null;
+        const pp = parentPrev(l); if (!pp) return null;
+        return base ? slice(pp, kidsNow(l.target.name), lk(l)) : hiSlice(pp, kidsNow(l.target.name), lk(l)); };
+      const linkEnd = (key, g, base) => { const pn = parentNow(g); if (!pn) return null;
+        return base ? slice(geom(pn), kidsPrev(g.target), key) : hiSlice({ ...geom(pn), value: pn.value }, kidsPrev(g.target), key); };
+      // 접을 때 새로 생기는 컨퍼런스 띠는 학교 띠들이 다 모인 뒤에 나타남
+      late = new Set(closed ? graph.links.filter(l => l.source.name === closed).map(lk) : []);
+      const vb0 = svg.attr('viewBox'), vb1 = `0 0 ${W} ${graph.H}`;
+      if (vb0 && !REDUCED) svg.transition(T()).attrTween('viewBox', () => d3.interpolateString(vb0, vb1)); else svg.attr('viewBox', vb1);
+
+      gs.hit.selectAll('rect').data(graph.nodes.filter(d => d.depth === 0), d => d.name).join('rect')
+        .attr('x', 30).attr('y', d => d.y0 - 4).attr('width', d => d.x1 - 30).attr('height', d => Math.max(14, d.y1 - d.y0) + 8)
+        .attr('fill', 'transparent').style('cursor', 'pointer').on('click', (e, d) => toggleNode(d));
+      for (const [g, base] of [[gs.base, true], [gs.hi, false]]) {
+        const merged = g.selectAll('path:not(.exiting)').data(graph.links, lk).join(
+          e => e.append('path').each(function (l) {
+            const st = linkStart(l, base), el = d3.select(this);
+            if (st && base) el.attr('d', pathOf(st)).attr('stroke-width', Math.max(1, st.width)).attr('stroke-opacity', 0.13);
+            else if (st) el.attr('d', pathOf(st)).attr('stroke-width', st.width > 0 ? Math.max(1, st.width) : 0).attr('stroke-opacity', st.width > 0 ? 0.8 : 0);
+            else el.attr('d', pathOf(geom(l), base ? 1 : shareOf(l) / l.value))
+              .attr('stroke-width', base ? Math.max(1, l.width) : Math.max(shareOf(l) ? 1 : 0, l.width * shareOf(l) / l.value)).attr('stroke-opacity', 0);
+          }),
+          u => u,
+          ex => ex.classed('exiting', true).each(function () {
+            const key = d3.select(this).attr('data-k'), pg = prevLinks.get(key), end = pg && linkEnd(key, pg, base);
+            if (end) d3.select(this).transition(T()).attr('d', pathOf(end)).attr('stroke-width', end.width > 0 ? Math.max(1, end.width) : 0).remove();
+            else d3.select(this).remove();      // 갈라지는 부모 띠: 자식 띠들이 바로 그 자리를 덮으므로 즉시 제거
+          }))
+          .attr('data-k', lk).attr('stroke', base ? 'var(--text-secondary)' : 'var(--series-1)');
+        if (base) merged.transition(T()).delay(l => late.has(lk(l)) ? DUR * 0.85 : 0).duration(l => late.has(lk(l)) ? 120 : DUR)
+          .attr('d', l => pathOf(geom(l))).attr('stroke-width', l => Math.max(1, l.width)).attr('stroke-opacity', 0.13);
+      }
+      gs.lhit.selectAll('path').data(graph.links, lk).join('path').attr('d', l => pathOf(geom(l)))
+        .attr('stroke', 'transparent').attr('stroke-width', d => Math.max(6, d.width))
+        .on('mousemove', (ev, l) => {
+          const m = l.ppl.filter(match).length;
+          showTip(ev, `<div class="tt-name">${l.source.name} → ${l.target.name}</div>` +
+            `<div class="tt-row"><span>All draftees</span><b>${l.value}</b></div>` + (active() ? `<div class="tt-row"><span>In your filter</span><b>${m}</b></div>` : ''));
+        })
+        .on('mouseleave', hideTip);
+      gs.nodes.selectAll('rect:not(.exiting)').data(graph.nodes, d => d.name).join(
+        e => e.append('rect').attr('rx', 2).each(function (d) { const p = startOf(d);
+          d3.select(this).attr('x', p.x0).attr('y', p.y0).attr('width', p.x1 - p.x0).attr('height', Math.max(1, p.y1 - p.y0)); }),
+        u => u, ex => ex.classed('exiting', true).each(function (d) { const p = endOf(d);
+          d3.select(this).transition(T()).attr('y', p.y0).attr('height', Math.max(1, p.y1 - p.y0)).remove(); }))
+        .style('cursor', 'pointer').on('click', (e, d) => toggleNode(d))
+        .transition(T()).attr('x', d => d.x0).attr('y', d => d.y0).attr('width', d => d.x1 - d.x0).attr('height', d => Math.max(1, d.y1 - d.y0));
+      // 펼친 학교들 옆 괄호 (누르면 접힘)
+      gs.br.selectAll('*').interrupt().remove();
+      if (exp && canSplit(exp)) {
+        const kids = graph.nodes.filter(isSchool);
+        const y0 = d3.min(kids, n => n.y0) - 4, y1 = d3.max(kids, n => n.y1) + 4, bx = 24;
+        const br = gs.br.append('g').style('cursor', 'pointer').style('opacity', 0).on('click', () => toggleExp(exp));
+        br.append('title').text(`Fold ${exp} back into one bar`);
+        br.append('rect').attr('x', 0).attr('y', y0).attr('width', bx + 8).attr('height', y1 - y0).attr('fill', 'transparent');
+        br.append('path').attr('d', `M${bx + 6},${y0} H${bx} V${y1} H${bx + 6}`).attr('fill', 'none').attr('stroke', 'var(--text-primary)').attr('stroke-width', 1.5);
+        br.append('text').attr('transform', `translate(${bx - 8},${(y0 + y1) / 2}) rotate(-90)`).attr('text-anchor', 'middle')
+          .style('font-size', '12px').style('font-weight', 650).style('fill', 'var(--text-primary)').text(`${exp}  −`);
+        br.transition(T()).delay(DUR * 0.6).style('opacity', 1);
+      }
+      // 컨퍼런스 옆 + : 학교별로 펼치기
+      gs.glyph.selectAll('g:not(.exiting)').data(graph.nodes.filter(n => n.depth === 0 && confs.includes(n.name) && canSplit(n.name)), d => d.name).join(
+        e => { const g = e.append('g').style('cursor', 'pointer').style('opacity', 0).attr('transform', d => `translate(20,${(startOf(d).y0 + startOf(d).y1) / 2})`);
+          g.append('title').text(d => `Show ${d.name} by school`);
+          g.append('circle').attr('r', 8).attr('fill', 'var(--surface-2, transparent)').attr('stroke', 'var(--border)');
+          g.append('path').attr('d', 'M-4,0H4M0,-4V4').attr('stroke', 'var(--text-secondary)').attr('stroke-width', 1.5);
+          return g; },
+        u => u, ex => ex.classed('exiting', true).transition(T()).style('opacity', 0).remove())
+        .on('click', (e, d) => toggleExp(d.name))
+        .transition(T()).style('opacity', 1).attr('transform', d => `translate(20,${(d.y0 + d.y1) / 2})`);
+      gs.labels.selectAll('text:not(.exiting)').data(graph.nodes, d => d.name).join(
+        e => e.append('text').attr('y', d => { const p = startOf(d); return (p.y0 + p.y1) / 2; }).style('opacity', 0),
+        u => u, ex => ex.classed('exiting', true).transition(T()).style('opacity', 0).remove())
+        .attr('x', d => d.depth === 0 ? d.x0 - 10 : d.x1 + 10).attr('dy', '0.35em')
+        .attr('text-anchor', d => d.depth === 0 ? 'end' : 'start')
+        .style('font-size', d => isSchool(d) ? '12.5px' : '13px').style('fill', 'var(--text-primary)')
+        .style('paint-order', 'stroke').style('stroke', 'var(--surface-1)').style('stroke-width', '4px').style('stroke-linejoin', 'round')
+        .style('cursor', 'pointer').attr('tabindex', 0).attr('role', 'button')
+        .on('click', (e, d) => toggleNode(d))
+        .on('keydown', (e, d) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleNode(d); } })
+        .transition(T()).attr('y', d => (d.y0 + d.y1) / 2).style('opacity', 1);
+      prevNodes = new Map(graph.nodes.map(n => [n.name, { name: n.name, depth: n.depth, x0: n.x0, x1: n.x1, y0: n.y0, y1: n.y1 }]));
+      prevLinks = new Map(graph.links.map(l => [lk(l), { ...geom(l), target: l.target.name, school: isSchool(l.source), srcY: l.source.y0, share: shareOf(l) }]));
+      prevExp = exp;
+      paint(DUR);
+      late = new Set();
+    }
+
+    function paint(dur = DUR) {
+      const on = active();
+      const share = shareOf;
+      gs.hi.selectAll('path:not(.exiting)').transition().ease(EASE)
+        .delay(l => late.has(lk(l)) ? DUR * 0.85 : 0).duration(l => late.has(lk(l)) ? 120 : dur)
+        .attr('d', l => pathOf(geom(l), share(l) / l.value))
+        .attr('stroke-width', l => share(l) ? Math.max(1, l.width * share(l) / l.value) : 0)
+        .attr('stroke-opacity', l => share(l) ? 0.8 : 0);
+      gs.nodes.selectAll('rect:not(.exiting)').attr('fill', d => isOn(d) ? 'var(--series-1)' : 'var(--text-primary)');
+      gs.labels.selectAll('text:not(.exiting)').html(d => {
+        const m = d3.sum(d.depth === 0 ? d.sourceLinks : d.targetLinks, share);
+        const sel = isOn(d);
+        return `<tspan style="font-weight:${sel ? 750 : 500}">${d.name}</tspan> ` + (on
+          ? `<tspan style="fill:var(--series-1);font-weight:650">${m}</tspan><tspan style="fill:var(--text-secondary)"> of ${d.value}</tspan>`
+          : `<tspan style="fill:var(--text-secondary)">${d.value}</tspan>`);
+      });
+      chips.attr('aria-pressed', c => confPart(c));
+      graph.links.forEach(l => { const p = prevLinks.get(lk(l)); if (p) p.share = shareOf(l); });     // 펼치기/접기 때 쓸 직전 강조 몫
+      d3.select('#s0-conf .clear').style('visibility', on ? 'visible' : 'hidden');
+      summary();
+    }
+
+    const openRows = new Set();      // 펼쳐 둔 요약 줄 (다시 그려도 유지)
+    function summary() {
+      const box = d3.select('#s0-sum').html(''), pct = d3.format('.0%');
+      const grp = cohort.filter(match), n = grp.length, on = active();
+      const leftNames = [...F.left].map(t => t.startsWith('other:') ? `other ${t.slice(6)} schools` : t.replace(/^(conf|school|sch):/, ''));
+      // 이어진 구간은 합쳐서 표시: 3–4 seasons + 5+ seasons → 3+ seasons, Round 2 + Round 3+ → Round 2 or later
+      const merge = (sel, ranges) => {
+        const iv = [...sel].map(k => ranges[k]).sort((p, q) => p[0] - q[0]);
+        if (!iv.length || iv.length === Object.keys(ranges).length) return [];     // 전부 고른 열 = 고르지 않은 것과 같음
+        const out = [];
+        iv.forEach(r => { const l = out.at(-1); if (l && r[0] === l[1] + 1) l[1] = r[1]; else out.push([...r]); });
+        return out;
+      };
+      const outTxt = ([lo, hi]) => lo === 0 && hi === 0 ? 'never played' : lo === 0 ? `out within ${hi} seasons` : `out after ${lo}–${hi} seasons`;
+      const rdTxt = ([lo, hi]) => hi === Infinity ? (lo === 3 ? 'Round 3 or later' : `Round ${lo} or later`) : lo === hi ? `Round ${lo}` : `Rounds ${lo}–${hi}`;
+      const OUT_R = { 'Never played': [0, 0], 'Out after 1–2': [1, 2], 'Out after 3–4': [3, 4] };     // 이어 붙일 수 있는 '끝난 커리어'만
+      const RD_R = { 'Round 1': [1, 1], 'Round 2': [2, 2], 'Round 3+': [3, Infinity] };
+      const outSel = F.out.size === OUTS.length ? [] : [
+        ...(F.out.has('5+ seasons') ? ['5+ seasons'] : []), ...(F.out.has('Active, under 5') ? ['still active, under 5 seasons'] : []),
+        ...(() => { const iv = [...F.out].filter(k => OUT_R[k]).map(k => OUT_R[k]).sort((p, q) => p[0] - q[0]), o = [];
+          iv.forEach(r => { const l = o.at(-1); if (l && r[0] === l[1] + 1) l[1] = r[1]; else o.push([...r]); });
+          return o.map(outTxt); })()];
+      const parts = [leftNames.join(' or '), merge(F.rd, RD_R).map(rdTxt).join(' or '), outSel.join(' or ')].filter(Boolean);
+      // 선수 목록: 이름을 누르면 오른쪽 선수 패널에 띄움
+      const list = (el, ppl) => el.append('ul').attr('class', 'plist').selectAll('li')
+        .data(ppl.slice().sort((p, q) => p.d.year - q.d.year || p.d.pick - q.d.pick)).join('li')
+        .append('button').attr('type', 'button').html(q => `<b>${q.d.name}</b><span>${q.d.year}, pick ${q.d.pick}${q.d.college ? `, ${q.d.college}` : ''}</span>`)
+        .on('click', (e, q) => { state.pinned = q.d; emit(); });
+      const row = (wrap, id, label, ppl, extra = '') => {
+        const c = ppl.length, open = openRows.has(id) && c > 0;
+        const r = wrap.append('div').attr('class', 'srow' + (open ? ' open' : '') + (c ? '' : ' empty'));
+        const btn = r.append('button').attr('type', 'button').attr('aria-expanded', open).attr('disabled', c ? null : true)
+          .html(`<span>${label}</span><b>${c}${extra}</b>`)
+          .on('click', function () {
+            // 다시 그리지 않고 그 자리에서 높이를 늘리고 줄이며 열고 닫음
+            if (openRows.has(id)) {
+              openRows.delete(id); r.classed('open', false); d3.select(this).attr('aria-expanded', false);
+              const ul = r.select('ul.plist');
+              ul.style('max-height', ul.node().scrollHeight > 220 ? '220px' : ul.node().scrollHeight + 'px').style('overflow-y', 'hidden')
+                .transition().duration(DUR * 0.6).ease(EASE).style('max-height', '0px').style('opacity', 0).remove();
+            } else {
+              // 다른 줄이 열려 있으면 닫기 (한 번에 하나만)
+              box.selectAll('.srow.open').filter(function () { return this !== r.node(); }).each(function () {
+                const o = d3.select(this); o.classed('open', false).select('button').attr('aria-expanded', false);
+                const u = o.select('ul.plist'); if (u.empty()) return;
+                u.style('max-height', Math.min(220, u.node().scrollHeight) + 'px').style('overflow-y', 'hidden')
+                  .transition().duration(DUR * 0.6).ease(EASE).style('max-height', '0px').style('opacity', 0).remove();
+              });
+              openRows.clear();
+              openRows.add(id); r.classed('open', true); d3.select(this).attr('aria-expanded', true);
+              r.selectAll('ul.plist').interrupt().remove();
+              list(r, ppl);
+              const ul = r.select('ul.plist'), h = Math.min(220, ul.node().scrollHeight);
+              ul.style('max-height', '0px').style('opacity', 0).style('overflow-y', 'hidden')
+                .transition().duration(DUR * 0.6).ease(EASE).style('max-height', h + 'px').style('opacity', 1)
+                .on('end', function () { d3.select(this).style('max-height', '220px').style('overflow-y', 'auto'); });
+            }
+          });
+        if (open) list(r, ppl);
+      };
+      const head = box.append('div').attr('class', 'shead');
+      head.append('h4').text(on ? `${n} ${n === 1 ? 'player' : 'players'}` : `All ${total} draftees`);
+      head.append('p').attr('class', 'k').text(on ? (parts.length > 1 ? `${parts.slice(0, -1).join(', ')}, and ${parts.at(-1)}` : (parts[0] || 'Every column fully selected')) : `Drafted ${sd.first} to ${lastYear}`);
+      if (!n) { box.append('p').attr('class', 'k').text('No draftee matches every filter. Remove one to widen it.'); }
+      else {
+        const sec = (title, keys, get) => { box.append('p').attr('class', 'k').style('margin-bottom', '4px').text(title);
+          const w = box.append('div').attr('class', 'rows');
+          keys.forEach(k => { const ppl = grp.filter(q => get(q) === k);
+            row(w, title + k, k, ppl, ppl.length ? ` <span class="pc">(${pct(ppl.length / n)})</span>` : ''); }); };
+        sec('Draft round', RDS, q => q.rd);
+        sec('WNBA career', OUTS, q => q.out);
+        const top = d3.rollups(grp, v => v, q => q.conf === 'International' ? 'International' : q.school).sort((p, q) => q[1].length - p[1].length).slice(0, 5);
+        box.append('p').attr('class', 'k').style('margin-bottom', '4px').text('Top schools');
+        const w = box.append('div').attr('class', 'rows');
+        top.forEach(([k, v]) => row(w, 'school' + k, k, v));
+        if (on) { const w2 = box.append('div').attr('class', 'rows').style('margin-top', '10px'); row(w2, 'all', 'Every player in this filter', grp); }
+      }
+      box.append('p').attr('class', 'how').text(on
+        ? 'Click a number to list those players, and a name to open her in the side panel. Click a chosen bar to drop it.'
+        : 'Click any bar to filter. Choices in the same column add up; choices in different columns narrow it down. Use + to split a conference into schools.');
+    }
+
+    d3.select('#s0-lede').html(`Every WNBA draftee from ${sd.first} to ${lastYear} (<span class="stat">${total}</span>), from final college conference to draft round to how long she has lasted. ` +
+      `Click bars to filter, and use + to split a conference into schools.`);
+    d3.select('#s0-key').html(`<b>Active</b>: played in the ${lastYear} season, under 5 seasons so far. <b>Out</b>: did not play in ${lastYear}. ` +
+      `<b>Other D-I</b>: Division I schools outside the six largest conferences.`);
+    draw();
+  }
+
+  // ===================== S1 =====================
+  const s1State = { rounds: new Set([1, 2, 3]), y0: years[0], y1: years.at(-1), m: COLLEGE_MEASURES[0], school: null };
+  let s1 = null;
+  function buildS1() {
+    const m = s1State.m, pool = ncaa.filter(d => d[m.key] != null);
+    if (pool.length < 5) { d3.select('#s1-chart').selectAll('svg').remove(); return; }
+    const xs = pool.map(d => d.pick), ys = pool.map(d => d[m.key]);
+    const grid = d3.range(1, Math.round(d3.quantile(xs.slice().sort(d3.ascending), 0.98)) + 1);
+    const trend = lowessJS(xs, ys, grid), band = bandJS(xs, ys, grid, 3);
+    const rho = spearmanJS(xs, ys);
+    d3.select('#s1-lede').html(`Each dot is one of <span class="stat">${pool.length}</span> drafted NCAA players, placed by draft slot and by ${m.short} in her final college season. ` +
+      `Earlier picks did produce more in college (Spearman ρ = <span class="stat">${rho.toFixed(2)}</span>), but after the first dozen picks the typical line flattens out: past that point, college numbers barely separate one pick from the next.`);
+    const ext = d3.extent(ys);
+    s1 = scatter({
+      why: d => d.per == null ? 'No NCAA season in the data' : 'Hidden by the filters above it',
+      el: '#s1-chart', aria: `Draft pick versus final college season ${m.short}`,
+      xDomain: [0, d3.max(people, d => d.pick) + 1],
+      yDomain: [m.ref != null ? Math.min(m.ref - 20, ext[0] - 5) : Math.max(0, ext[0] - 2), ext[1] + (ext[1] - ext[0]) * 0.05],
+      x: d => d.pick, y: d => d[m.key], jitter: true,
+      opacity: d => !s1State.school || d.college === s1State.school ? 0.85 : 0.1,
+      xLabel: 'Overall draft pick', yLabel: `Final college season ${m.short}`,
+      tip: d => tipPlayer(d, `<div class="tt-row">College ${m.short} <b>${m.fmt(d[m.key])}</b></div>`),
+      decorate: ({ under, x, y, W, M }) => {
+        if (m.ref != null) refLine(under, M.l, W - M.r, y(m.ref), m.refText);
+        under.append('path').datum(band).attr('data-key', 'band').attr('fill', 'var(--band)').attr('d', bandPath(x, y));
+        under.append('path').datum(trend).attr('data-key', 'trend').attr('fill', 'none').attr('stroke', 'var(--trend)').attr('stroke-width', 2.5).attr('d', linePath(x, y));
+      },
+    });
+  }
+  buildS1();
+  colorSelect('s1');
+  measureSelect('s1', 'College measure', COLLEGE_MEASURES, s1State.m.key, m => { s1State.m = m; buildS1(); s1Update(); });
+  const chips = d3.select('#round-chips').selectAll('button').data(ROUNDS).join('button').attr('class', 'chip').attr('aria-pressed', 'true')
+    .html(d => `${swatch(d.color)}${d.label}`)
+    .on('click', (e, d) => {
+      if (s1State.rounds.has(d.key)) { if (s1State.rounds.size > 1) s1State.rounds.delete(d.key); } else s1State.rounds.add(d.key);
+      chips.attr('aria-pressed', r => s1State.rounds.has(r.key)); s1Update();
+    });
+  ['#y0', '#y1'].forEach(id => d3.select(id).selectAll('option').data(years).join('option').attr('value', d => d).text(d => d));
+  d3.select('#y0').property('value', s1State.y0).on('change', e => { s1State.y0 = +e.target.value; if (s1State.y0 > s1State.y1) d3.select('#y1').property('value', s1State.y1 = s1State.y0); s1Update(); });
+  d3.select('#y1').property('value', s1State.y1).on('change', e => { s1State.y1 = +e.target.value; if (s1State.y1 < s1State.y0) d3.select('#y0').property('value', s1State.y0 = s1State.y1); s1Update(); });
+  combo(d3.select('#search'), ncaa, p => {
+    s1State.rounds = new Set([1, 2, 3]); chips.attr('aria-pressed', true);
+    s1State.y0 = years[0]; s1State.y1 = years.at(-1); d3.select('#y0').property('value', s1State.y0); d3.select('#y1').property('value', s1State.y1);
+    s1Update(); state.pinned = p; emit();
+  });
+  schoolSearch(d3.select('#search').node().closest('.controls') ? d3.select(d3.select('#search').node().closest('.controls')) : d3.select('#s1 .controls'),
+    ncaa, sc => { s1State.school = sc; s1Update(); });
+  d3.select('#toggle-table').on('click', function () {
+    const w = d3.select('#table-wrap'), open = w.style('display') === 'block';
+    w.style('display', open ? 'none' : 'block'); d3.select(this).text(open ? 'Show as table' : 'Hide table');
+  });
+  let sortKey = 'pick', sortDir = 1, s1Vis = [];
+  const cols = [['name', 'Player'], ['year', 'Draft', 1], ['pick', 'Pick', 1], ['college', 'College'], ['per', 'College PER+', 1], ['ts', 'TS+', 1], ['pts40', 'Pts/40', 1], ['yrs', 'WNBA seasons', 1], ['ws40', 'WS/40', 1]];
+  function renderTable() {
+    const rows = s1Vis.slice().sort((a, b) => d3.ascending(a[sortKey] ?? -1e9, b[sortKey] ?? -1e9) * sortDir);
+    const tbl = d3.select('#table-wrap').html('').append('table').attr('class', 'data');
+    tbl.append('thead').append('tr').selectAll('th').data(cols).join('th').attr('class', d => d[2] ? 'num' : null)
+      .text(d => d[1] + (sortKey === d[0] ? (sortDir > 0 ? ' ↑' : ' ↓') : ''))
+      .on('click', (e, d) => { sortDir = sortKey === d[0] ? -sortDir : 1; sortKey = d[0]; renderTable(); });
+    tbl.append('tbody').selectAll('tr').data(rows).join('tr').selectAll('td').data(r => cols.map(c => [c, r[c[0]]])).join('td')
+      .attr('class', d => d[0][2] ? 'num' : null).text(([c, v]) => v == null ? '—' : ['per', 'ts'].includes(c[0]) ? f0(v) : c[0] === 'pts40' ? f1(v) : c[0] === 'ws40' ? f3(v) : v);
+  }
+  function s1Update() {
+    s1Vis = ncaa.filter(d => d[s1State.m.key] != null && s1State.rounds.has(roundKey(d.round)) && d.year >= s1State.y0 && d.year <= s1State.y1);
+    s1.update(s1Vis); renderTable();
+  }
+  s1Update();
+
+  // ===================== S2 survival =====================
+  const SC = ['--series-1', '--series-2', '--series-3', '--series-4'];
+  const byG = Object.fromEntries(surv.map(s => [s.group, s]));
+  const last = surv.at(-1), first = surv[0];
+  d3.select('#s2-lede').html(`How many WNBA seasons did each draft slot get? This uses every draft from <span class="stat">${surface.first || years[0]}</span> to ${surface.last || years.at(-1)}${surface.n ? ` (${surface.n} players)` : ''}, since it needs no college data. ` +
+    `Players still in the league count only for the seasons they have reached so far, so recent draftees do not drag the later seasons down. ` +
+    `${first.never === 0 ? 'Every top-three pick reached the league' : `${pct(1 - first.never)} of top-three picks reached the league`}; ` +
+    `<span class="stat">${pct(last.never)}</span> of third-round-or-later picks never played a regular-season game. Darker means more of the players taken at that slot were still in the league after that many seasons.`);
+  {
+    // 픽(연속) × 시즌(연속) 평활 생존면을 그라데이션 등고선으로
+    const sf = surface, nR = sf.picks.length, nC = sf.seasons.length;
+    const dark = matchMedia('(prefers-color-scheme: dark)').matches && document.documentElement.dataset.theme !== 'light';
+    // Magma: 지각적으로 균일한 순차 팔레트. 진할수록(검보라) 리그에 많이 남음, 옅을수록(노랑) 적게 남음
+    const ramp = t => d3.interpolateMagma(0.98 - 0.9 * t);
+    const darkAt = v => d3.hsl(ramp(v)).l < 0.5;
+    const W = 720, H = 380, M = { t: 14, r: 20, b: 48, l: 60 };
+    const svg = d3.select('#s2-surface').append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
+      .attr('aria-label', 'Gradient map of the share of draftees still in the WNBA, by draft pick and seasons played');
+    const x = d3.scaleLinear().domain([0, sf.kmax]).range([M.l, W - M.r]);
+    const y = d3.scaleLinear().domain([1, d3.max(sf.picks)]).range([M.t, H - M.b]);
+    const flat = []; sf.values.forEach(row => row.forEach(v => flat.push(v)));
+    const thresholds = d3.range(0.025, 1.0, 0.025);
+    const contours = d3.contours().size([nC, nR]).thresholds(thresholds)(flat);
+    const cx = c => x(c * (sf.kmax / (nC - 1))), cy = r => y(1 + r * ((d3.max(sf.picks) - 1) / (nR - 1)));
+    const proj = d3.geoPath(d3.geoTransform({ point(px, py) { this.stream.point(cx(px - 0.5), cy(py - 0.5)); } }));
+    const clip = svg.append('clipPath').attr('id', 's2clip').append('rect').attr('x', M.l).attr('y', M.t).attr('width', W - M.l - M.r).attr('height', H - M.t - M.b);
+    const g = svg.append('g').attr('clip-path', 'url(#s2clip)');
+    g.append('rect').attr('x', M.l).attr('y', M.t).attr('width', W - M.l - M.r).attr('height', H - M.t - M.b).attr('fill', ramp(0));
+    g.selectAll('path.band').data(contours).join('path').attr('class', 'band').attr('d', proj).attr('fill', c => ramp(c.value));
+    // 주요 등고선 + 라벨
+    const iso = d3.contours().size([nC, nR]).thresholds([0.75, 0.5, 0.25])(flat);
+    g.selectAll('path.iso').data(iso).join('path').attr('class', 'iso').attr('d', proj).attr('fill', 'none')
+      .attr('stroke', c => darkAt(c.value) ? '#ffffff' : '#2a1036').attr('stroke-width', 1.25).attr('stroke-opacity', 0.85);
+    [0.75, 0.5, 0.25].forEach(level => {
+      // 각 픽 행에서 그 수준을 처음 밑도는 시즌을 찾고, 그래프 안쪽에 있는 행 중 가운데쯤에 라벨
+      const pts = sf.values.map((row, r) => {
+        const j = row.findIndex(v => v < level);
+        if (j <= 0) return null;
+        const t = (row[j - 1] - level) / (row[j - 1] - row[j]);
+        return { k: sf.seasons[j - 1] + t * (sf.seasons[j] - sf.seasons[j - 1]), p: sf.picks[r] };
+      }).filter(p => p && p.k > 0.6 && p.k < sf.kmax - 0.6);
+      if (!pts.length) return;
+      const lp = pts[Math.floor(pts.length * (level === 0.75 ? 0.25 : level === 0.5 ? 0.5 : 0.7))];
+      svg.append('text').attr('class', 'pin-label').style('font-size', '12px')
+        .style('fill', '#1d0b2a').style('stroke', 'rgba(255,255,255,0.88)')
+        .attr('x', x(lp.k) + 6).attr('y', y(lp.p) + 4).text(`${d3.format('.0%')(level)} still in the league`);
+    });
+    svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - M.b})`).call(d3.axisBottom(x).ticks(sf.kmax).tickSizeOuter(0));
+    svg.append('g').attr('class', 'axis').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).tickValues([1, 6, 12, 18, 24, 30, 36]).tickSizeOuter(0));
+    svg.append('text').attr('class', 'axis-title').attr('x', (M.l + W - M.r) / 2).attr('y', H - 10).attr('text-anchor', 'middle').text('WNBA seasons played');
+    svg.append('text').attr('class', 'axis-title').attr('transform', `translate(18,${(M.t + H - M.b) / 2}) rotate(-90)`).attr('text-anchor', 'middle').text('Overall draft pick (earliest at top)');
+    // 호버: 십자선 + 값
+    const ch = svg.append('g').attr('pointer-events', 'none').attr('opacity', 0);
+    // 어두운 칸과 밝은 칸 모두에서 보이도록 어두운 선 위에 흰 점선을 겹침
+    const mk = () => ch.append('line'), vL0 = mk(), hL0 = mk(), vL1 = mk(), hL1 = mk();
+    [vL0, hL0].forEach(l => l.attr('stroke', '#1d0b2a').attr('stroke-opacity', 0.35).attr('stroke-width', 3));
+    [vL1, hL1].forEach(l => l.attr('stroke', '#ffffff').attr('stroke-opacity', 0.9).attr('stroke-width', 1).attr('stroke-dasharray', '3 3'));
+    const vL = { attr(a, v) { vL0.attr(a, v); vL1.attr(a, v); return vL; } }, hL = { attr(a, v) { hL0.attr(a, v); hL1.attr(a, v); return hL; } };
+    vL.attr('y1', M.t).attr('y2', H - M.b); hL.attr('x1', M.l).attr('x2', W - M.r);
+    const dot = ch.append('circle').attr('r', 5).attr('fill', 'var(--surface-1)').attr('stroke', 'var(--focus)').attr('stroke-width', 2);
+    svg.append('rect').attr('x', M.l).attr('y', M.t).attr('width', W - M.l - M.r).attr('height', H - M.t - M.b).attr('fill', 'transparent')
+      .on('mousemove', ev => {
+        const [mx, my] = d3.pointer(ev);
+        const k = Math.max(1, Math.min(sf.kmax, Math.round(x.invert(mx))));
+        const pk = Math.max(1, Math.min(36, Math.round(y.invert(my))));
+        const r = Math.round((pk - 1) / ((d3.max(sf.picks) - 1) / (nR - 1))), c = Math.round(k / (sf.kmax / (nC - 1)));
+        const v = sf.values[r][c];
+        ch.attr('opacity', 1); vL.attr('x1', x(k)).attr('x2', x(k)); hL.attr('y1', y(pk)).attr('y2', y(pk)); dot.attr('cx', x(k)).attr('cy', y(pk));
+        showTip(ev, `<div class="tt-name">Around pick ${pk}</div><div class="tt-row">Played ${k}+ WNBA season${k > 1 ? 's' : ''} <b>${d3.format('.0%')(v)}</b></div>`);
+      })
+      .on('mouseleave', () => { ch.attr('opacity', 0); hideTip(); });
+    const surfLegend = `<span>0%</span><span style="width:180px;height:10px;border-radius:3px;display:inline-block;
+      background:linear-gradient(90deg, ${ramp(0)}, ${ramp(0.5)}, ${ramp(1)})"></span><span>100% of draftees still in the league</span>
+      <span style="margin-left:12px">Smoothed across neighboring picks.</span>`;
+    d3.select('#s2-legend').html(surfLegend);
+    d3.selectAll('#s2-view .chip').on('click', function () {
+      const v = this.dataset.v;
+      d3.selectAll('#s2-view .chip').attr('aria-pressed', function () { return this.dataset.v === v; });
+      // 보던 그림을 서서히 지운 뒤 새 그림을 서서히 띄움
+      const ids = { surface: '#s2-surface', lines: '#s2-lines', grid: '#s2-chart' };
+      const cur = Object.values(ids).map(id => d3.select(id)).find(e => e.style('display') !== 'none'), next = d3.select(ids[v]);
+      if (cur && cur.node() === next.node()) return;
+      const swap = () => {
+        Object.values(ids).forEach(id => d3.select(id).style('display', id === ids[v] ? null : 'none'));
+        d3.select('#s2-legend').html(v === 'surface' ? surfLegend : v === 'lines' ? window.__lineLegend : window.__gridLegend);
+        next.style('opacity', 0).transition().duration(REDUCED ? 0 : 320).ease(EASE).style('opacity', 1);
+      };
+      if (cur && !REDUCED) cur.transition().duration(180).ease(EASE).style('opacity', 0).on('end', swap); else swap();
+    });
+  }
+  {
+    // 픽 하나하나의 생존 곡선. 색 = 픽 순서 (진할수록 앞 픽)
+    const dark = matchMedia('(prefers-color-scheme: dark)').matches && document.documentElement.dataset.theme !== 'light';
+    const col = d3.scaleSequential(d3.interpolateRgb(dark ? '#cfe2fa' : '#0b3a75', dark ? '#24476e' : '#b8d3f2'))
+      .domain([1, d3.max(byPick, p => p.pick)]);
+    const series = byPick.map(p => {
+      const keep = p.s.map((v, k) => [k, v]).filter(([k]) => (p.at_risk[k] ?? 0) >= 4 || k === 0);
+      return { ...p, pts: keep };
+    });
+    const W = 820, H = 440, M = { t: 18, r: 90, b: 52, l: 64 };
+    const maxK = d3.max(series, p => p.pts.at(-1)[0]);
+    const svg = d3.select('#s2-lines').append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
+      .attr('aria-label', 'Share of draftees still in the WNBA by seasons played, one line per draft pick');
+    const x = d3.scaleLinear().domain([0, maxK]).range([M.l, W - M.r]);
+    const y = d3.scaleLinear().domain([0, 1]).range([H - M.b, M.t]);
+    svg.append('g').attr('class', 'grid').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - M.l - M.r)).tickFormat(''));
+    svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - M.b})`).call(d3.axisBottom(x).ticks(maxK).tickSizeOuter(0));
+    svg.append('g').attr('class', 'axis').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(pct).tickSizeOuter(0));
+    svg.append('text').attr('class', 'axis-title').attr('x', (M.l + W - M.r) / 2).attr('y', H - 10).attr('text-anchor', 'middle').text('WNBA seasons played');
+    svg.append('text').attr('class', 'axis-title').attr('transform', `translate(18,${(M.t + H - M.b) / 2}) rotate(-90)`).attr('text-anchor', 'middle').text('Share of draftees who played at least this many');
+    const line = d3.line().x(d => x(d[0])).y(d => y(d[1])).curve(d3.curveMonotoneX);
+    const paths = svg.append('g').selectAll('path').data(series.slice().sort((a, b) => b.pick - a.pick)).join('path')
+      .attr('fill', 'none').attr('stroke', p => col(p.pick)).attr('stroke-width', 1.6).attr('stroke-opacity', 0.85).attr('d', p => line(p.pts));
+    const hiG = svg.append('g').attr('pointer-events', 'none');
+    // 첫 픽과 마지막 픽에는 항상 라벨
+    const edge = [series[0], series.at(-1)];
+    svg.append('g').selectAll('text').data(edge).join('text').attr('class', 'annot').style('fill', 'var(--text-primary)')
+      .attr('x', p => x(p.pts.at(-1)[0]) + 8).attr('y', p => y(p.pts.at(-1)[1]) + 4).text(p => `Pick ${p.pick}`);
+    const valAt = (p, xv) => {
+      const pts = p.pts; if (xv > pts.at(-1)[0]) return null;
+      const i = Math.min(Math.floor(xv), pts.length - 2), t = xv - pts[i][0];
+      return pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t;
+    };
+    svg.append('rect').attr('x', M.l).attr('y', M.t).attr('width', W - M.l - M.r).attr('height', H - M.t - M.b).attr('fill', 'transparent')
+      .on('mousemove', ev => {
+        const [mx, my] = d3.pointer(ev);
+        const xv = Math.max(0, x.invert(mx));
+        let best = null, bd = 1e9;
+        series.forEach(p => { const v = valAt(p, xv); if (v == null) return; const dd = Math.abs(y(v) - my); if (dd < bd) { bd = dd; best = p; } });
+        paths.attr('stroke-opacity', p => best && p !== best ? 0.25 : 0.85);
+        if (!best || bd > 30) { hiG.selectAll('*').remove(); hideTip(); paths.attr('stroke-opacity', 0.85); return; }
+        const k = Math.max(1, Math.min(best.pts.at(-1)[0], Math.round(xv)));
+        hiG.selectAll('path').data([best]).join('path').attr('fill', 'none').attr('stroke', 'var(--focus)').attr('stroke-width', 3).attr('d', p => line(p.pts));
+        hiG.selectAll('circle').data([best]).join('circle').attr('cx', x(k)).attr('cy', y(best.s[k])).attr('r', 5)
+          .attr('fill', 'var(--focus)').attr('stroke', 'var(--surface-1)').attr('stroke-width', 2);
+        showTip(ev, `<div class="tt-name">Pick ${best.pick}</div>
+          <div class="tt-row">Played ${k}+ season${k > 1 ? 's' : ''} <b>${pct(best.s[k])}</b></div>
+          <div class="tt-row">Never played a game <b>${pct(best.never)}</b></div>
+          <div class="tt-row">Draftees at this pick <b>${best.n}</b></div>`);
+      })
+      .on('mouseleave', () => { hiG.selectAll('*').remove(); hideTip(); paths.attr('stroke-opacity', 0.85); });
+    const lineLegend = `<span>Pick ${series[0].pick}</span><span style="width:160px;height:10px;border-radius:3px;display:inline-block;
+      background:linear-gradient(90deg, ${col(series[0].pick)}, ${col(series.at(-1).pick)})"></span><span>Pick ${series.at(-1).pick}</span>
+      <span style="margin-left:12px">One line per draft slot. Hover to follow a single pick.</span>`;
+    window.__lineLegend = lineLegend;
+  }
+  {
+    // 픽 하나하나 × 시즌 수 히트맵. 칸 = 그 시즌 수 이상 뛴 비율 (Kaplan–Meier, 픽당 약 13명이라 평활 없음)
+    const K = grid[0].cells.length;
+    const rows = byPick.map(p => ({ ...p, cells: d3.range(1, K + 1).map(k => ({ k, v: k < p.s.length ? p.s[k] : null, at_risk: p.at_risk[k] ?? 0 })) }));
+    const W = 820, cellH = 15, M = { t: 46, r: 12, b: 16, l: 118 };
+    const H = M.t + rows.length * cellH + M.b;
+    const svg = d3.select('#s2-chart').append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
+      .attr('aria-label', 'Heatmap of the share of draftees who played at least N WNBA seasons, for every draft pick');
+    const x = d3.scaleBand().domain(d3.range(1, K + 1)).range([M.l, W - M.r]).paddingInner(0.06);
+    const y = d3.scaleBand().domain(rows.map(r => r.pick)).range([M.t, H - M.b]).paddingInner(0.1);
+    svg.append('text').attr('class', 'axis-title').attr('x', (M.l + W - M.r) / 2).attr('y', 14).attr('text-anchor', 'middle')
+      .text('Played at least this many WNBA seasons');
+    svg.append('g').selectAll('text').data(d3.range(1, K + 1)).join('text').attr('class', 'annot')
+      .attr('x', k => x(k) + x.bandwidth() / 2).attr('y', M.t - 10).attr('text-anchor', 'middle').text(k => k);
+    svg.append('g').selectAll('text').data(rows.filter(r => r.pick === 1 || r.pick % 3 === 0)).join('text').attr('class', 'annot')
+      .attr('x', M.l - 8).attr('y', r => y(r.pick) + y.bandwidth() / 2 + 3.5).attr('text-anchor', 'end').text(r => `Pick ${r.pick}`);
+    // 라운드 구분 (2014–2024 12팀 기준)
+    [[1, 12, 'Round 1'], [13, 24, 'Round 2'], [25, 99, 'Round 3+']].forEach(([p0, p1, lab]) => {
+      const rs = rows.filter(r => r.pick >= p0 && r.pick <= p1); if (!rs.length) return;
+      const y0 = y(rs[0].pick), y1 = y(rs.at(-1).pick) + y.bandwidth();
+      svg.append('line').attr('x1', 14).attr('x2', 14).attr('y1', y0 + 2).attr('y2', y1 - 2).attr('stroke', 'var(--text-secondary)');
+      svg.append('text').attr('class', 'annot').attr('transform', `translate(8,${(y0 + y1) / 2}) rotate(-90)`).attr('text-anchor', 'middle').text(lab);
+    });
+    const lowN = c => c.at_risk < 4;          // 그 시점까지 남은 선수가 너무 적으면 옅게
+    const cells = rows.flatMap(r => r.cells.map(c => ({ ...c, r })));
+    const cg = svg.append('g').selectAll('g').data(cells).join('g');
+    cg.append('rect').attr('x', c => x(c.k)).attr('y', c => y(c.r.pick)).attr('width', x.bandwidth()).attr('height', y.bandwidth())
+      .attr('rx', 2).attr('fill', 'var(--surface-2)');
+    cg.append('rect').attr('class', 'heat').attr('x', c => x(c.k)).attr('y', c => y(c.r.pick)).attr('width', x.bandwidth()).attr('height', y.bandwidth())
+      .attr('rx', 2).attr('fill', 'var(--series-1)').attr('fill-opacity', c => c.v == null ? 0 : (lowN(c) ? 0.25 : 1) * Math.max(0.05, c.v));
+    const hl = svg.append('rect').attr('fill', 'none').attr('stroke', 'var(--focus)').attr('stroke-width', 2).attr('rx', 3).attr('opacity', 0)
+      .attr('pointer-events', 'none');
+    cg.on('mousemove', (ev, c) => {
+      hl.attr('x', x(c.k) - 1).attr('y', y(c.r.pick) - 1).attr('width', x.bandwidth() + 2).attr('height', y.bandwidth() + 2).attr('opacity', 1);
+      showTip(ev, `<div class="tt-name">Pick ${c.r.pick}</div>
+        <div class="tt-row">Played ${c.k}+ WNBA season${c.k > 1 ? 's' : ''} <b>${c.v == null ? '—' : d3.format('.0%')(c.v)}</b></div>
+        <div class="tt-row">Players drafted at this pick <b>${c.r.n}</b></div>
+        <div class="tt-row">Never played a game <b>${d3.format('.0%')(c.r.never)}</b></div>
+        ${lowN(c) ? '<div class="tt-row">Too few players this far into a career to estimate reliably</div>' : ''}`);
+    }).on('mouseleave', () => { hl.attr('opacity', 0); hideTip(); });
+    // 범례: 연속 색 막대
+    const gridLegend = (`<span>0%</span><span style="width:160px;height:10px;border-radius:3px;display:inline-block;
+      background:linear-gradient(90deg, color-mix(in srgb, var(--series-1) 5%, var(--surface-1)), var(--series-1))"></span>
+      <span>100% still in the league</span><span style="margin-left:12px">One row per pick, about ${d3.median(byPick, p => p.n)} players each, so rows are bumpy. Faded cells: fewer than 4 players left to estimate from.</span>`);
+    window.__gridLegend = gridLegend;
+    const r1 = byG['Rest of Round 1'], r2 = byG['Round 2'];
+    if (first && r2) d3.select('#s2-callout').text(
+      `After three seasons, ${pct(first.s[Math.min(3, first.s.length - 1)])} of top-three picks are still in the league, compared with ` +
+      `${pct(r2.s[Math.min(3, r2.s.length - 1)])} of second-rounders.`);
+  }
+
+  // ===================== S3 college → pro =====================
+  {
+    const PRO = [
+      { key: 'ws40', label: 'Win Shares per 40 min', fmt: f3, yf: d3.format('.2f'), zero: 'Replacement level (0)' },
+      { key: 'ws', phr: 'career Win Shares', label: 'Career Win Shares', fmt: f1, yf: d3.format('.0f'), zero: null },
+    ];
+    let mx = COLLEGE_MEASURES[0], my = PRO[0];
+    // 그룹별 추세선 비교: 점은 회색으로, 그룹마다 추세선 하나 (25명 미만 그룹은 선 없음)
+    const CMP = [
+      { key: 'none', label: 'Nothing (one trend line)' },
+      { key: 'age', label: 'Age at draft', groups: [
+        { name: 'Under 22', test: d => d.age != null && d.age < 22 },
+        { name: '22', test: d => d.age != null && d.age >= 22 && d.age < 23 },
+        { name: '23 or older', test: d => d.age != null && d.age >= 23 }] },
+      { key: 'hpos', label: 'Height for position', groups: [
+        { name: 'Short for position', test: d => d.hpos != null && d.hpos < -1 },
+        { name: 'Average', test: d => d.hpos != null && d.hpos >= -1 && d.hpos <= 1 },
+        { name: 'Tall for position', test: d => d.hpos != null && d.hpos > 1 }] },
+    ];
+    const GCOL = ['--series-1', '--series-2', '--series-3'], MIN_GROUP = 25;
+    let cmp = CMP[0], s3School = null;
+    const minG = trendPro.min_g;
+    const base = ncaa.filter(d => d.g >= minG && d.ws40 != null);
+    const undBase = und.filter(d => d.per != null && d.g >= minG && d.ws40 != null);     // 언드래프티: 점으로만, 추세선 계산에는 안 씀
+    addSearch('s3', base.concat(undBase), `players with at least ${minG} WNBA games`);
+    function build() {
+      const pro = base.filter(d => d[mx.key] != null && d[my.key] != null);
+      const proU = undBase.filter(d => d[mx.key] != null && d[my.key] != null);
+      if (pro.length < 5) { d3.select('#s3-chart').selectAll('svg').remove(); d3.select('#s3-lede').text('Not enough players have this measure.'); return; }
+      const xs = pro.map(d => d[mx.key]), ys = pro.map(d => d[my.key]);
+      const sx = xs.slice().sort(d3.ascending), lo = d3.quantile(sx, 0.02), hi = d3.quantile(sx, 0.98);
+      const grid = d3.range(40).map(i => lo + (hi - lo) * i / 39);
+      const trend = lowessJS(xs, ys, grid, 0.5), band = bandJS(xs, ys, grid, (hi - lo) / 10, 10);
+      const rho = spearmanJS(xs, ys);
+      // 비교 그룹별 추세 (같은 x 격자라 그룹을 바꾸면 선이 이어서 움직임)
+      const gl = cmp.groups ? cmp.groups.map((g, i) => {
+        const m = pro.filter(g.test);
+        if (m.length < MIN_GROUP) return { ...g, i, n: m.length, line: null };
+        // 그 그룹 선수가 실제로 있는 범위(5–95%)에서만 선을 그림: 빈 구간까지 늘이면 몇 명이 선 끝을 좌우함
+        const gx = m.map(d => d[mx.key]).sort(d3.ascending), a = d3.quantile(gx, 0.05), b = d3.quantile(gx, 0.95);
+        const gg = grid.filter(v => v >= a && v <= b);
+        return { ...g, i, n: m.length, line: gg.length > 3 ? lowessJS(m.map(d => d[mx.key]), m.map(d => d[my.key]), gg, 0.6) : null };
+      }) : [];
+      const drawn = gl.filter(g => g.line);
+      let gapTxt = '';
+      if (drawn.length >= 2) {
+        const a = drawn[0], b = drawn.at(-1), bm = new Map(b.line.map(p => [p.x, p.y]));
+        const gap = d3.mean(a.line.filter(p => bm.has(p.x)), p => p.y - bm.get(p.x));
+        gapTxt = ` Where both groups have players, the <span class="stat">${a.name.toLowerCase()}</span> line sits ${gap >= 0 ? 'above' : 'below'} the <span class="stat">${b.name.toLowerCase()}</span> line by ${my.fmt(Math.abs(gap))} on average.` +
+          ` Groups are small (${drawn.map(g => g.n).join(', ')} players), so read the gap as a hint, not a rule.`;
+      }
+      d3.select('#s3-lede').html(`Among the <span class="stat">${pro.length}</span> drafted NCAA players who logged at least ${minG} WNBA games, ` +
+        `final-season college ${mx.short} ${rho >= 0.4 ? 'clearly tracks' : rho >= 0.2 ? 'loosely tracks' : 'barely predicts'} ${my.label.toLowerCase()} (ρ = <span class="stat">${rho.toFixed(2)}</span>). ` +
+        (rho >= 0.3 ? `The shape matters more than the number: dominant college seasons are no guarantee, but few players became productive pros without one.` : `Try another college measure to compare.`) +
+        (proU.length ? ` Gold dots are <span class="stat">${proU.length}</span> undrafted players who made the league anyway; they are shown but not used for the line, since only the ones who stuck are visible.` : '') + gapTxt);
+      d3.select('#s3-legend').html(cmp.groups
+        ? gl.map((g, i) => `<span><span class="line" style="background:var(${GCOL[i]})"></span>${g.name} (${g.n})${g.line ? '' : ', too few for a line'}</span>`).join('') +
+          `<span><span class="line" style="background:none;border-top:2px dashed var(--text-secondary);height:0"></span>All players</span>`
+        : ROUNDS.map(r => `<span class="rk">${swatch(r.color)}${r.label}</span>`).join('') + (proU.length ? `<span class="rk">${swatch(UNDRAFTED_COLOR)}Undrafted</span>` : '') +
+        `<span><span class="line"></span>Typical ${my.label} at that ${mx.short}</span><span><span class="band"></span>Middle 50%</span>`);
+      const top = pro.slice().sort((a, b) => b[my.key] - a[my.key]).slice(0, 5);
+      const allPts = pro.concat(proU);
+      const ye = d3.extent(allPts, d => d[my.key]), pad = (ye[1] - ye[0]) * 0.06, xe = d3.extent(allPts, d => d[mx.key]), xp = (xe[1] - xe[0]) * 0.04;
+      scatter({
+        why: d => d.per == null ? 'No NCAA season in the data' : `Fewer than ${minG} WNBA games`,
+        el: '#s3-chart', labeled: new Set(top.map(d => d.id)), aria: `College ${mx.short} versus WNBA ${my.label}`,
+        xDomain: [xe[0] - xp, xe[1] + xp], yDomain: [Math.min(0, ye[0] - pad), ye[1] + pad],
+        x: d => d[mx.key], y: d => d[my.key], xTicks: 8, yFormat: my.yf,
+        opacity: d => s3School && d.college !== s3School ? 0.08 : cmp.groups ? 0.35 : d.yrs <= 1 ? 0.35 : 0.85,
+        fill: cmp.groups ? (() => 'var(--text-secondary)') : undefined,
+        xLabel: `Final college season ${mx.short}`, yLabel: `WNBA ${my.label} (min. ${minG} games)`,
+        tip: d => tipPlayer(d, `<div class="tt-row">College ${mx.short} <b>${mx.fmt(d[mx.key])}</b></div><div class="tt-row">WNBA ${my.label} <b>${my.fmt(d[my.key])}</b></div><div class="tt-row">WNBA seasons <b>${d.yrs}</b></div>`),
+        decorate: ({ under, over, x, y, W, M }) => {
+          if (my.zero) refLine(under, M.l, W - M.r, y(0), my.zero);
+          if (!cmp.groups) under.append('path').datum(band).attr('data-key', 'band').attr('fill', 'var(--band)').attr('d', bandPath(x, y));
+          under.append('path').datum(trend).attr('data-key', 'trend').attr('fill', 'none').attr('stroke', cmp.groups ? 'var(--text-secondary)' : 'var(--trend)')
+            .attr('stroke-width', cmp.groups ? 1.5 : 2.5).attr('stroke-dasharray', cmp.groups ? '5 4' : null).attr('d', linePath(x, y));
+          const ends = [];
+          gl.forEach(g => { if (!g.line) return;
+            under.append('path').datum(g.line).attr('data-key', `grp${g.i}`).attr('fill', 'none').attr('stroke', `var(${GCOL[g.i]})`).attr('stroke-width', 3).attr('d', linePath(x, y));
+            const e = g.line.at(-1); ends.push({ g, x: x(e.x) + 6, y: y(e.y) + 4 }); });
+          // 선 끝 이름표가 겹치면 위아래로 밀어냄 (최소 15px 간격)
+          ends.sort((p, q) => p.y - q.y).forEach((e, k, arr) => { if (k && e.y - arr[k - 1].y < 15) e.y = arr[k - 1].y + 15; });
+          ends.forEach(e => over.append('text').attr('x', e.x).attr('y', e.y).style('font-size', '12.5px').style('font-weight', 650)
+            .style('fill', 'var(--text-primary)').style('paint-order', 'stroke').style('stroke', 'var(--surface-1)').style('stroke-width', '4px').text(e.g.name));
+          if (!cmp.groups) nameLabels(over, top, x, y, d => d[mx.key], d => d[my.key], W);
+        },
+      }).update(pro.concat(proU));
+    }
+    build();
+    colorSelect('s3');
+    measureSelect('s3', 'Compare trend by', CMP, cmp.key, m => { cmp = m; build(); });
+    schoolSearch(d3.select('#s3 .controls'), base.concat(undBase), sc => { s3School = sc; build(); });
+    measureSelect('s3', 'WNBA measure', PRO, my.key, m => { my = m; build(); });
+    measureSelect('s3', 'College measure', COLLEGE_MEASURES, mx.key, m => { mx = m; build(); });
+  }
+
+  // ===================== S6 how much numbers shrink =====================
+  {
+    const MIN_MPG = 10, MIN_G = 15;
+    const both = people.filter(d => d.cz && d.rz && d.rookie && d.rookie.G >= MIN_G && d.rookie.MPG >= MIN_MPG);
+    if (!both.length) {
+      d3.select('#s6-lede').text('No rookie comparison data found. Re-run "python scrape_bref.py rookie", "python scrape_bref.py league" and "python export_web_data.py", then hard-refresh this page.');
+      return;
+    }
+    addSearch('s6', both, `rookies with ${MIN_G}+ games and ${MIN_MPG}+ minutes a game`);
+    registerMembers('s6', both, d => !d.rookie ? 'Never played in the WNBA' : d.per == null ? 'No NCAA season in the data' : `Rookie year under ${MIN_G} games or ${MIN_MPG} min`);
+    const STATS = [
+      { key: 'PTS40', name: 'Scoring', unit: 'points per 40 min', rate: false },
+      { key: 'TRB40', name: 'Rebounding', unit: 'rebounds per 40 min', rate: false },
+      { key: 'AST40', name: 'Playmaking', unit: 'assists per 40 min', rate: false },
+      { key: 'FG%', name: 'Field goal %', unit: 'FG%, adjusted for attempts', rate: true },
+      { key: '3P%', name: 'Three-point %', unit: '3P%, adjusted for attempts', rate: true },
+      { key: 'FT%', name: 'Free throw %', unit: 'FT%, adjusted for attempts', rate: true },
+    ];
+    let mode = 'raw';
+    const ctl = d3.select('#s6').insert('div', '#s6-legend').attr('class', 'controls');
+    const modeChips = ctl.append('div').attr('class', 'chips').selectAll('button')
+      .data([['raw', 'Raw numbers'], ['z', 'Compared with each league (σ)']]).join('button').attr('class', 'chip')
+      .text(d => d[1]).on('click', (e, d) => { mode = d[0]; render(); });
+    const fmtSigned = v => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}`;
+    const charts = [];
+    let s6svg = null;
+    listeners.push(() => charts.forEach(f => f()));
+
+    function render() {
+      modeChips.attr('aria-pressed', d => d[0] === mode);
+      charts.length = 0;
+      const z = mode === 'z';
+      STATS.forEach(st => {
+        st.pts = both.map(d => ({ d, x: z ? d.cz[st.key].z : d.cz[st.key].v, y: z ? d.rz[st.key].z : d.rz[st.key].v,
+          xa: d.cz[st.key].att, ya: d.rz[st.key].att, xv: d.cz[st.key].v, yv: d.rz[st.key].v }))
+          .filter(p => p.x != null && p.y != null && (z || p.x > 0));
+        st.mx = d3.median(st.pts, p => p.x); st.my = d3.median(st.pts, p => p.y);
+        st.change = z ? st.my - st.mx : st.rate ? st.my - st.mx : st.my / st.mx - 1;
+      });
+      const order = STATS;      // 순서 고정: 모드를 바꿔도 줄은 그대로, 점·화살표만 움직임
+      const chg = st => z ? `${fmtSigned(st.change)}σ` : st.rate ? `${fmtSigned(st.change * 100)} pts`
+        : `${st.change >= 0 ? '+' : '−'}${d3.format('.0%')(Math.abs(st.change))}`;
+      const fmtV = (st, v) => z ? `${fmtSigned(v)}σ` : st.rate ? d3.format('.1%')(v) : d3.format('.1f')(v);
+      const worst = z ? STATS.slice().sort((p, q) => p.change - q.change)[0] : null;
+      d3.select('#s6-lede').html(z
+        ? `Here every number is measured against its own league that season: college stats against all qualified Division I players, rookie stats against all WNBA players with 10+ games and 10+ minutes a game. ` +
+          `0 is that league's average and each step is one standard deviation. Draftees start well above their college peers; the drop shows how much of that edge survives. ` +
+          `The edge shrinks most in <span class="stat">${worst.name.toLowerCase()}</span> (${chg(worst)}).`
+        : `For the <span class="stat">${both.length}</span> draftees who played real minutes as rookies (at least ${MIN_G} games and ${MIN_MPG} minutes a game), ` +
+          `each row compares her final college season (top strip) with her first WNBA season (bottom strip). Counting stats are per 40 minutes, so less playing time does not explain the drop. ` +
+          `Shooting percentages are adjusted for attempts: a player who went 6 for 10 is pulled toward the league average far more than one who went 120 for 200.`);
+      d3.select('#s6-legend').html(`<span><span class="swatch" style="background:var(--text-secondary);opacity:.45"></span>Final college season</span>` +
+        `<span><span class="swatch" style="background:var(--series-2)"></span>WNBA rookie season</span><span><span class="line"></span>Median, college → rookie</span>` +
+        (z ? `<span><span class="line" style="background:none;border-top:2px dashed var(--text-secondary)"></span>League average (0σ)</span>` : ''));
+
+      const W = 760, rowH = 96, M = { t: 6, r: 150, b: 10, l: 120 };
+      const H = M.t + order.length * rowH + M.b;
+      const T = () => d3.transition().duration(first ? 0 : DUR).ease(EASE);
+      // 처음 한 번만 만들고, 모드를 바꾸면 같은 요소를 옮김 (점·축·중앙값·화살표가 이어서 움직이도록)
+      const first = !s6svg;
+      if (first) {
+        s6svg = d3.select('#s6-chart').html('').append('svg').attr('data-anim', '').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
+          .attr('aria-label', 'For each stat, the distribution in the final college season versus the WNBA rookie season');
+        s6svg.append('defs').append('marker').attr('id', 's6arrow').attr('viewBox', '0 0 10 10').attr('refX', 8).attr('refY', 5)
+          .attr('markerWidth', 7).attr('markerHeight', 7).attr('orient', 'auto-start-reverse')
+          .append('path').attr('d', 'M0,0 L10,5 L0,10 z').attr('fill', 'var(--text-primary)');
+      }
+      const svg = s6svg;
+      const jit = (d, k) => (((d.year * 7919 + d.pick * 104729 + k * 31) % 1000) / 1000 - 0.5);
+      // σ 모드는 모든 줄이 같은 축
+      const zAll = z ? (() => { const v = order.flatMap(st => st.pts.flatMap(p => [p.x, p.y])).sort(d3.ascending);
+        return [Math.min(-2, d3.quantile(v, 0.01)), Math.max(3, d3.quantile(v, 0.99))]; })() : null;
+      const yC = 24, yR = 58, band = 22;
+      const rows = svg.selectAll('g.s6row').data(order, st => st.key).join(enter => {
+        const g = enter.append('g').attr('class', 's6row').attr('transform', (st, i) => `translate(0,${M.t + i * rowH})`);
+        g.append('line').attr('class', 'sep').attr('x1', 0).attr('x2', W).attr('y1', -2).attr('y2', -2).attr('stroke', 'var(--border)');
+        g.append('text').attr('class', 'nm').attr('x', 0).attr('y', 30).style('font-weight', 750).style('font-size', '17px').style('fill', 'var(--text-primary)');
+        g.append('text').attr('class', 'annot sub2').attr('x', 0).attr('y', 48);
+        g.append('line').attr('class', 'zero').attr('y1', yC - band / 2 - 4).attr('y2', yR + band / 2 + 4)
+          .attr('stroke', 'var(--text-secondary)').attr('stroke-dasharray', '3 3').style('opacity', 0);
+        g.append('g').attr('class', 'axis').attr('transform', `translate(0,${yR + band / 2 + 4})`);
+        g.append('g').attr('class', 'dc'); g.append('g').attr('class', 'dr');
+        g.append('line').attr('class', 'm1').attr('y1', yC - band / 2 - 2).attr('y2', yC + band / 2 + 2).attr('stroke', 'var(--text-primary)').attr('stroke-width', 2.5);
+        g.append('line').attr('class', 'm2').attr('y1', yR - band / 2 - 2).attr('y2', yR + band / 2 + 2).attr('stroke', 'var(--text-primary)').attr('stroke-width', 2.5);
+        g.append('path').attr('class', 'arr').attr('stroke', 'var(--text-primary)').attr('stroke-width', 1.5).attr('fill', 'none').attr('marker-end', 'url(#s6arrow)');
+        g.append('text').attr('class', 'v1').attr('x', W - M.r + 14).attr('y', yC + 6).style('font-size', '13px').style('fill', 'var(--text-secondary)');
+        g.append('text').attr('class', 'v2').attr('x', W - M.r + 14).attr('y', yR + 2).style('font-size', '20px').style('font-weight', 750).style('fill', 'var(--text-primary)');
+        g.append('g').attr('class', 'focus').attr('pointer-events', 'none');
+        g.append('rect').attr('class', 'hit').attr('x', M.l).attr('y', 8).attr('width', W - M.l - M.r).attr('height', yR + band / 2 - 4).attr('fill', 'transparent');
+        return g;
+      });
+      rows.transition(T()).attr('transform', (st, i) => `translate(0,${M.t + i * rowH})`);
+      rows.select('line.sep').style('opacity', (st, i) => i > 0 ? 1 : 0);
+      rows.each(function (st) {
+        const g = d3.select(this);
+        let dom = zAll;
+        if (!dom) {
+          const vals = st.pts.flatMap(p => [p.x, p.y]).sort(d3.ascending);
+          const lo = d3.quantile(vals, 0.01), hi = d3.quantile(vals, 0.99), pad = (hi - lo) * 0.05;
+          dom = [Math.max(0, lo - pad), hi + pad];
+        }
+        const x = d3.scaleLinear().domain(dom).range([M.l, W - M.r]).clamp(true);
+        g.select('text.nm').text(st.name);
+        g.select('text.sub2').text(z ? 'σ vs. own league' : st.rate ? 'adjusted for attempts' : 'per 40 minutes');
+        g.select('line.zero').transition(T()).attr('x1', x(0)).attr('x2', x(0)).style('opacity', z ? 1 : 0);
+        g.select('g.axis').transition(T())
+          .call(d3.axisBottom(x).ticks(z ? 6 : 5).tickSizeOuter(0).tickFormat(z ? (v => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}σ`) : st.rate ? d3.format('.0%') : d3.format('.0f')));
+        const pos = p => ({ cx: x(p.x), cy: yC + jit(p.d, 1) * band, rx: x(p.y), ry: yR + jit(p.d, 2) * band });
+        const dot = (sel, cls, fx, fy, fill, op) => sel.selectAll('circle').data(st.pts, p => p.d.id).join(
+          e => e.append('circle').attr('r', 2.6).attr('cx', fx).attr('cy', fy).attr('fill', fill).attr('fill-opacity', 0),
+          u => u, ex => ex.transition(T()).attr('fill-opacity', 0).remove())
+          .transition(T()).attr('cx', fx).attr('cy', fy).attr('fill-opacity', op);
+        dot(g.select('g.dc'), 'c', p => pos(p).cx, p => pos(p).cy, 'var(--text-secondary)', 0.4);
+        dot(g.select('g.dr'), 'r', p => pos(p).rx, p => pos(p).ry, 'var(--series-2)', 0.65);
+        g.select('line.m1').transition(T()).attr('x1', x(st.mx)).attr('x2', x(st.mx));
+        g.select('line.m2').transition(T()).attr('x1', x(st.my)).attr('x2', x(st.my));
+        g.select('path.arr').transition(T()).attr('d', `M${x(st.mx)},${yC + band / 2 + 3} L${x(st.my)},${yR - band / 2 - 3}`);
+        g.select('text.v1').text(`${fmtV(st, st.mx)} → ${fmtV(st, st.my)}`);
+        g.select('text.v2').text(chg(st));
+        const focus = g.select('g.focus');
+        const P = new Map(st.pts.map(p => [p.d, p]));
+        const all = st.pts.flatMap(p => { const q = pos(p); return [{ p, x: q.cx, y: q.cy }, { p, x: q.rx, y: q.ry }]; });
+        const del = d3.Delaunay.from(all, a => a.x, a => a.y);
+        const raw = (v, a) => st.rate ? `${d3.format('.1%')(v)}${a ? ` on ${Math.round(a)} att.` : ''}` : d3.format('.1f')(v);
+        g.select('rect.hit')
+          .on('mousemove', ev => {
+            const [mx, my] = d3.pointer(ev); const a = all[del.find(mx, my)];
+            const near = a && Math.hypot(a.x - mx, a.y - my) < 14 ? a.p : null;
+            setHover(near ? near.d : null);
+            if (!near) return hideTip();
+            const zr = z ? `<div class="tt-row">vs. own league <b>${fmtSigned(near.x)}σ → ${fmtSigned(near.y)}σ</b></div>` : '';
+            showTip(ev, tipPlayer(near.d, `<div class="tt-row">College <b>${raw(near.xv, near.xa)}</b></div><div class="tt-row">WNBA rookie <b>${raw(near.yv, near.ya)}</b></div>${zr}`));
+          })
+          .on('mouseleave', () => { setHover(null); hideTip(); })
+          .on('click', () => { if (state.hover) togglePin(state.hover); });
+        charts.push(() => {
+          const ds = [state.pinned, state.hover].filter(d => d && P.has(d)).map(d => ({ d, q: pos(P.get(d)) }));
+          focus.selectAll('line').data(ds, o => o.d.id).join('line').attr('x1', o => o.q.cx).attr('y1', o => o.q.cy).attr('x2', o => o.q.rx).attr('y2', o => o.q.ry)
+            .attr('stroke', 'var(--focus)').attr('stroke-width', 1.5);
+          focus.selectAll('circle').data(ds.flatMap(o => [[o.q.cx, o.q.cy], [o.q.rx, o.q.ry]])).join('circle')
+            .attr('cx', c => c[0]).attr('cy', c => c[1]).attr('r', 5).attr('fill', 'var(--surface-1)').attr('stroke', 'var(--focus)').attr('stroke-width', 2);
+        });
+      });
+      charts.forEach(f => f());
+    }
+    render();
+  }
+
+  // ===================== S4 steals & busts =====================
+  {
+    const VAL = [
+      { key: 'ws', phr: 'career Win Shares', label: 'Career Win Shares', fmt: f1 },
+      { key: 'wsps', label: 'Win Shares per season (career ÷ seasons)', fmt: f1 },
+      { key: 'yrs', label: 'WNBA seasons played', fmt: f0 },
+      { key: 'g', label: 'WNBA games played', fmt: f0 },
+    ];
+    let mv = VAL[0];
+    // 시즌당 Win Shares (한 경기도 안 뛴 선수는 0)
+    people.concat(und).forEach(d => { d.wsps = d.yrs ? (d.ws ?? 0) / d.yrs : 0; });
+    const s4data = people.filter(d => d.year <= value.last_draft);
+    const s4und = und.filter(d => d.year <= value.last_draft);       // 2021년까지 리그에 들어온 언드래프티
+    const maxPick = d3.max(s4data, d => d.pick), UX = maxPick + 6;   // 언드래프티 칸의 x 위치
+    const hash = d => { let h = 0; for (const ch of d.id) h = (h * 31 + ch.charCodeAt(0)) % 997; return h / 997; };
+    addSearch('s4', s4data.concat(s4und), `drafts ${years[0]}–${value.last_draft}, plus undrafted players who entered by then`);
+    // 강조 필터: 컨퍼런스(여러 개) 또는 학교 하나. 해당 안 되는 점은 흐리게, 이름표도 해당 선수 중에서만
+    const hiConf = new Set(); let hiSchool = '';
+    const hiOn = () => hiConf.size > 0 || !!hiSchool;
+    const isHi = d => !hiOn() || hiConf.has(confOf(d)) || (hiSchool && d.college === hiSchool);
+    const hiCtl = d3.select('#s4').insert('div', '#s4-legend').attr('class', 'controls');
+    hiCtl.append('label').attr('class', 'ctl').text('Highlight');
+    const hiChips = hiCtl.append('div').attr('class', 'chips').selectAll('button').data(CONF_GROUPS).join('button').attr('class', 'chip')
+      .attr('aria-pressed', false).text(c => c)
+      .on('click', (e, c) => { hiConf.has(c) ? hiConf.delete(c) : hiConf.add(c); hiChips.attr('aria-pressed', k => hiConf.has(k)); build(); });
+    const schSel = schoolSearch(hiCtl, s4data.concat(s4und), sc => { hiSchool = sc || ''; build(); }, 'School');
+    const hiReset = hiCtl.append('button').attr('class', 'chip clear').attr('type', 'button').text('Reset filters')
+      .on('click', () => { hiConf.clear(); hiSchool = ''; hiChips.attr('aria-pressed', false); schSel.set(''); build(); });
+    const hiNote = hiCtl.append('span').attr('class', 'note').style('margin', '0');
+    function build() {
+      const val = s4data.map(d => ({ d, v: d[mv.key] ?? 0 }));
+      const xs = val.map(o => o.d.pick), ys = val.map(o => o.v);
+      const grid = d3.range(1, d3.max(xs) + 1);
+      const exp = lowessJS(xs, ys, grid, 0.3).map(e => ({ x: e.x, y: Math.max(0, e.y) }));
+      const expAt = Object.fromEntries(exp.map(e => [e.x, e.y]));
+      val.forEach(o => { o.d.wsv = o.v; o.d.resid = o.v - (expAt[o.d.pick] ?? 0); });
+      // 언드래프티는 '마지막 픽보다 더 늦은 슬롯'으로 보고, 기대값은 마지막 픽의 기대값
+      s4und.forEach(d => { d.wsv = d[mv.key] ?? 0; d.resid = d.wsv - (expAt[maxPick] ?? 0); });
+      const all = s4data.concat(s4und);
+      const steals = all.filter(isHi).sort((a, b) => b.resid - a.resid).slice(0, 5);
+      // 언드래프티 칸 안의 좌우 위치: 값이 비슷한 점끼리 겹치지 않게 옆으로 밀어 쌓기 (좌우에는 의미 없음)
+      const ymin = Math.min(0, d3.min(all, d => d.wsv)), ymax0 = d3.max(all, d => d.wsv);
+      const yLo = ymin - (ymax0 - ymin) * 0.03, yHi = ymax0 * 1.06;
+      const pxX = (820 - 88) / (UX + 4), pxY = (480 - 70) / (yHi - yLo), R = 4.5;
+      const laneX = new Map();
+        // 칸 폭(±LANE 픽 단위) 안에서만 밀어 쌓고, 자리가 없으면 가장 덜 겹치는 곳에 (0 근처에 몰린 점이 옆 칸까지 번지지 않게)
+        const LANE = 3, halfPx = LANE * pxX - R, placed = [];
+        s4und.slice().sort((a, b) => b.wsv - a.wsv).forEach(d => {
+          const py = d.wsv * pxY;
+          let best = 0, bestGap = -Infinity;
+          for (let off = 0, k = 0; Math.abs(off) <= halfPx; k++, off = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (R * 0.9)) {
+            const gap = placed.length ? d3.min(placed, p => Math.hypot(p.x - off, p.y - py)) : Infinity;
+            if (gap >= 2 * R + 1) { best = off; bestGap = gap; break; }
+            if (gap > bestGap) { best = off; bestGap = gap; }
+          }
+          placed.push({ x: best, y: py }); laneX.set(d, UX + best / pxX);
+        });
+      const xOf = d => d.undrafted ? laneX.get(d) : d.pick;
+      const busts = s4data.filter(d => d.pick <= 12 && isHi(d)).sort((a, b) => a.resid - b.resid).slice(0, 4);
+      // 자리는 항상 차지하고 보이기만 바꿈 (줄바꿈이 바뀌어 그래프가 밀리지 않게)
+      // 강조한 그룹만의 추세 (드래프티만, 15명 이상일 때). 전체 기대값과 같은 픽 격자라 필터를 바꾸면 선이 이어서 움직임
+      const hiDraft = s4data.filter(isHi), MIN_HI = 15;
+      const hiTrend = hiOn() && hiDraft.length >= MIN_HI
+        ? lowessJS(hiDraft.map(d => d.pick), hiDraft.map(d => d.wsv), grid, 0.3).map(e => ({ x: e.x, y: Math.max(0, e.y) })) : null;     // 전체 기대값과 같은 방식(평활 폭, 0 아래 자르기)
+      hiNote.text(`${hiOn() ? all.filter(isHi).length : all.length} players highlighted` +
+        (hiOn() && !hiTrend ? `; too few drafted players (under ${MIN_HI}) for a trend line` : ''))
+        .style('visibility', hiOn() ? 'visible' : 'hidden');
+      hiReset.attr('disabled', hiOn() ? null : true).style('opacity', hiOn() ? 1 : 0.4);
+      d3.select('#s4-lede').html(`${mv.label} for every player drafted from ${years[0]} to ${value.last_draft}, so each has had at least five seasons. ` +
+        `Players who never reached the league count as zero. The line is what a pick in that slot typically returns; distance above it is surplus value. ` +
+        `Dotted drops mark the first-rounders who fell furthest short. ` +
+        `Named players are the five who beat their slot by the most. Hover any dot for her name.` +
+
+        (s4und.length ? ` The gold lane on the right holds <span class="stat">${s4und.length}</span> undrafted players who entered the league by ${value.last_draft}. Only the ones who made a roster are visible, so treat it as a list of finds, not a success rate.` : ''));
+      d3.select('#s4-legend').html(ROUNDS.map(r => `<span>${swatch(r.color)}${r.label}</span>`).join('') + (s4und.length ? `<span>${swatch(UNDRAFTED_COLOR)}Undrafted</span>` : '') +
+        `<span><span class="line"></span>Expected for the slot, all draftees</span>` +
+        `<span style="visibility:${hiTrend ? 'visible' : 'hidden'};white-space:nowrap"><span class="line" style="background:none;border-top:2px dashed var(--text-primary);height:0"></span>Typical for highlighted players</span>`);
+      const ymax = ymax0;
+      scatter({
+        why: d => `Drafted after ${value.last_draft}, too soon to judge`,
+        el: '#s4-chart', labeled: new Set([...steals, ...busts].map(d => d.id)), aria: `Draft pick versus ${mv.label}`,
+        xDomain: [0, s4und.length ? UX + 4 : maxPick + 1], yDomain: [yLo, yHi], yNice: false,
+        x: xOf, y: d => d.wsv, jitter: true, fill: roundColor,
+        opacity: d => isHi(d) ? 0.9 : 0.12,
+        xTickValues: [1, 6, 12, 18, 24, 30, 36].filter(v => v <= maxPick).concat(s4und.length ? [UX] : []),
+        xFormat: v => v === UX ? 'Undrafted' : v,
+        xLabel: 'Overall draft pick', yLabel: mv.label,
+        tip: d => tipPlayer(d, `<div class="tt-row">${mv.label} <b>${mv.fmt(d.wsv)}</b></div><div class="tt-row">vs. expected for slot <b>${d.resid >= 0 ? '+' : ''}${f1(d.resid)}</b></div>`),
+        decorate: ({ under, over, x, y, W }) => {
+          if (hiTrend) under.append('path').datum(hiTrend).attr('data-key', 'trend-hi').attr('fill', 'none').attr('stroke', 'var(--text-primary)')
+            .attr('stroke-width', 2).attr('stroke-dasharray', '6 5').attr('d', linePath(x, y));
+          under.append('path').datum(exp).attr('data-key', 'trend').attr('fill', 'none').attr('stroke', 'var(--trend)').attr('stroke-width', 2.5).attr('d', linePath(x, y));
+          if (s4und.length) under.append('line').attr('x1', x(maxPick + 2.2)).attr('x2', x(maxPick + 2.2)).attr('y1', y(yHi)).attr('y2', y(yLo))
+            .attr('stroke', 'var(--border)').attr('stroke-dasharray', '3 4');
+          [...steals, ...busts].forEach(d => under.append('line').attr('x1', x(xOf(d))).attr('x2', x(xOf(d)))
+            .attr('y1', y(d.undrafted ? (expAt[maxPick] ?? 0) : (expAt[d.pick] ?? 0))).attr('y2', y(d.wsv)).attr('stroke', 'var(--text-secondary)').attr('stroke-width', 1).attr('stroke-dasharray', '2 3'));
+          nameLabels(over, steals, x, y, xOf, d => d.wsv, W);
+        },
+      }).update(all);
+    }
+    build();
+    measureSelect('s4', 'Measure', VAL, mv.key, m => { mv = m; build(); });
+  }
+
+  // ===================== S7 약팀 vs 강팀 =====================
+  // 드래프트한 팀의 직전 시즌 승률로 세 그룹 → 같은 픽 순위 기대값 대비 (1) 루키 출전 시간 (2) 커리어
+  {
+    const pool = people.filter(d => d.team_prev != null);
+    if (pool.length < 60) {
+      d3.select('#s7-lede').text('Team records are missing. Run "python scrape_bref.py standings" and "python export_web_data.py", then hard-refresh this page.');
+    } else {
+      const q = pool.map(d => d.team_prev).sort(d3.ascending), c1 = d3.quantile(q, 1 / 3), c2 = d3.quantile(q, 2 / 3);
+      const TIERS = [
+        { key: 'bad', name: 'Weakest third', test: v => v < c1 },
+        { key: 'mid', name: 'Middle third', test: v => v >= c1 && v < c2 },
+        { key: 'good', name: 'Strongest third', test: v => v >= c2 },
+      ];
+      const tierOf = d => TIERS.find(t => t.test(d.team_prev));
+      // 넷째 줄: 약팀 − 강팀 차이 (두 평균의 차, 표준오차는 √(se₁²+se₂²))
+      const DIFF = { key: 'diff', name: 'Weakest − strongest', diff: true };
+      const ROWS = [...TIERS, DIFF];
+      const CAREER = [
+        { key: 'ws', phr: 'career Win Shares', label: 'Career Win Shares', unit: 'Win Shares', get: d => d.ws ?? 0, fmt: d3.format('+.1f') },
+        { key: 'yrs', phr: 'WNBA seasons played', label: 'WNBA seasons', unit: 'seasons', get: d => d.yrs || 0, fmt: d3.format('+.1f') },
+        { key: 'wsps', phr: 'Win Shares per season', label: 'Win Shares per season', unit: 'Win Shares a season', get: d => d.yrs ? (d.ws ?? 0) / d.yrs : 0, fmt: d3.format('+.2f') },
+      ];
+      let cm = CAREER[0];
+      measureSelect('s7', 'Career measure', CAREER, cm.key, m => { cm = m; draw(); });
+      // 같은 픽 순위 기대값과의 차이 (LOWESS, 픽 단위)
+      const resid = (list, get) => {
+        const grid = d3.range(1, d3.max(list, d => d.pick) + 1);
+        const e = new Map(lowessJS(list.map(d => d.pick), list.map(get), grid, 0.3).map(o => [o.x, o.y]));
+        return list.map(d => ({ d, r: get(d) - e.get(d.pick) }));
+      };
+      const summarize = rs => TIERS.map(t => {
+        const v = rs.filter(o => tierOf(o.d) === t).map(o => o.r), m = d3.mean(v), se = d3.deviation(v) / Math.sqrt(v.length);
+        return { t, n: v.length, m, se, lo: m - 1.96 * se, hi: m + 1.96 * se };
+      });
+      const withDiff = sum => {
+        const a = sum[0], b = sum[2], m = a.m - b.m, se = Math.hypot(a.se, b.se);
+        return [...sum, { t: DIFF, n: a.n + b.n, m, se, lo: m - 1.96 * se, hi: m + 1.96 * se }];
+      };
+      const W = 860, RH = 46, M = { t: 58, b: 52, l: 190, gap: 50, r: 20 }, GAP = 18, H = M.t + ROWS.length * RH + GAP + M.b;
+      const PW = (W - M.l - M.r - M.gap) / 2;
+      const svg = d3.select('#s7-chart').append('svg').attr('data-anim', '').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
+        .attr('aria-label', 'Rookie minutes and career value compared with the typical player at the same draft pick, by drafting team strength');
+      const yOf = i => M.t + i * RH + RH / 2 + (i >= TIERS.length ? GAP : 0);
+      // 줄 이름
+      // 차이 줄 위 구분선
+      svg.append('line').attr('x1', 20).attr('x2', W - M.r).attr('y1', M.t + TIERS.length * RH + GAP / 2).attr('y2', M.t + TIERS.length * RH + GAP / 2)
+        .attr('stroke', 'var(--border, rgba(127,127,127,.35))').attr('stroke-width', 1);
+      const lab = svg.append('g').selectAll('g').data(ROWS).join('g').attr('transform', (t, i) => `translate(${M.l - 16},${yOf(i)})`);
+      lab.append('text').attr('text-anchor', 'end').attr('dy', '0.35em').style('font-size', '14px').style('font-weight', 650).style('fill', 'var(--text-primary)').text(t => t.name);
+      const panels = [0, 1].map(k => {
+        const x0 = M.l + k * (PW + M.gap), g = svg.append('g');
+        g.append('text').attr('class', 'ptitle').attr('x', x0).attr('y', 18).style('font-size', '14px').style('font-weight', 700).style('fill', 'var(--text-primary)');
+        g.append('text').attr('class', 'psub annot').attr('x', x0).attr('y', 36);
+        g.append('g').attr('class', 'grid').attr('transform', `translate(0,${H - M.b})`);
+        g.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - M.b})`);
+        g.append('line').attr('class', 'zero').attr('y1', M.t - 6).attr('y2', H - M.b).attr('stroke', 'var(--text-secondary)').attr('stroke-dasharray', '4 4');
+        const rows = g.selectAll('g.row').data(ROWS).join('g').attr('class', 'row').attr('transform', (t, i) => `translate(0,${yOf(i)})`);
+        rows.append('line').attr('class', 'ci').attr('stroke', 'var(--text-secondary)').attr('stroke-width', 2).attr('stroke-linecap', 'round');
+        rows.append('circle').attr('r', 6.5).attr('fill', t => t.diff ? 'var(--surface-1)' : 'var(--series-1)').attr('stroke-width', 2)
+          .attr('stroke', t => t.diff ? 'var(--text-primary)' : 'var(--surface-1)').attr('class', t => t.diff ? 'diffdot' : null);
+        rows.append('text').attr('class', 'val').attr('dy', '-0.9em').attr('text-anchor', 'middle').style('font-size', '12px').style('font-weight', 650).style('fill', 'var(--text-primary)');
+        rows.append('rect').attr('x', x0 - 6).attr('y', -RH / 2).attr('width', PW + 12).attr('height', RH).attr('fill', 'transparent');
+        return { g, x0, rows };
+      });
+      function panel(p, sum, title, sub, fmt, unit, first) {
+        const ext = Math.max(0.5, d3.max(sum, o => Math.max(Math.abs(o.lo), Math.abs(o.hi))) * 1.1);
+        const x = d3.scaleLinear().domain([-ext, ext]).range([p.x0, p.x0 + PW]).nice();
+        const T = () => d3.transition().duration(first ? 0 : DUR).ease(EASE);
+        p.g.select('.ptitle').text(title); p.g.select('.psub').text(sub);
+        p.g.select('g.grid').transition(T()).call(d3.axisBottom(x).ticks(5).tickSize(-(H - M.t - M.b)).tickFormat(''));
+        p.g.select('g.axis').transition(T()).call(d3.axisBottom(x).ticks(5).tickFormat(fmt).tickSizeOuter(0));
+        p.g.select('line.zero').transition(T()).attr('x1', x(0)).attr('x2', x(0));
+        p.rows.data(sum.map(o => o), (o, i) => ROWS[i].key);
+        p.rows.select('line.ci').transition(T()).attr('x1', (t, i) => x(sum[i].lo)).attr('x2', (t, i) => x(sum[i].hi));
+        p.rows.select('circle').transition(T()).attr('cx', (t, i) => x(sum[i].m));
+        p.rows.select('text.val').text((t, i) => fmt(sum[i].m)).transition(T()).attr('x', (t, i) => x(sum[i].m));
+        p.rows.select('rect').on('mousemove', function (ev) {
+          const i = p.rows.nodes().indexOf(this.parentNode), o = sum[i];
+          showTip(ev, o.t.diff ? `<div class="tt-name">Weakest third minus strongest third</div><div class="tt-row">Players <b>${o.n}</b></div>
+            <div class="tt-row">Difference <b>${fmt(o.m)} ${unit}</b></div><div class="tt-row">95% interval <b>${fmt(o.lo)} to ${fmt(o.hi)}</b></div>` :
+            `<div class="tt-name">${o.t.name} of drafting teams</div><div class="tt-row">Players <b>${o.n}</b></div>
+            <div class="tt-row">Average vs. her pick <b>${fmt(o.m)} ${unit}</b></div><div class="tt-row">95% interval <b>${fmt(o.lo)} to ${fmt(o.hi)}</b></div>`);
+        }).on('mouseleave', hideTip);
+      }
+      let drawnOnce = false;
+      function draw() {
+        // (1) 루키 출전 시간: 2014–2026 드래프티 전부 (한 경기도 못 뛰면 0분)
+        const rMin = resid(pool, d => d.rookie && d.rookie.MPG != null ? d.rookie.MPG : 0), mins = withDiff(summarize(rMin));
+        // (2) 커리어: 다섯 시즌 이상 지난 2014–2021 드래프티
+        const old = pool.filter(d => d.year <= value.last_draft);
+        const rCar = resid(old, cm.get), car = withDiff(summarize(rCar));
+        panel(panels[0], mins, 'Rookie minutes per game', `vs. typical for her pick, drafts ${d3.min(pool, d => d.year)}–${d3.max(pool, d => d.year)}`, d3.format('+.1f'), 'minutes', !drawnOnce);
+        panel(panels[1], car, cm.label, `vs. typical for her pick, drafts ${d3.min(old, d => d.year)}–${value.last_draft}`, cm.fmt, cm.unit, !drawnOnce);
+        drawnOnce = true;
+        const b = mins[0], g = mins[2], dm = mins[3], dc = car[3], f1 = d3.format('+.1f');
+        const crosses = o => o.lo <= 0 && o.hi >= 0;
+        // 승률을 연속 변수로: 잔차 ~ 승률 직선 적합 (HC1 표준오차, 정규근사 p)
+        const slope = rs => {
+          const x = rs.map(o => o.d.team_prev), y = rs.map(o => o.r), n = x.length, mx = d3.mean(x), my = d3.mean(y);
+          const sxx = d3.sum(x, v => (v - mx) ** 2), b1 = d3.sum(x, (v, i) => (v - mx) * (y[i] - my)) / sxx, b0 = my - b1 * mx;
+          const se = Math.sqrt(n / (n - 2) * d3.sum(x, (v, i) => ((v - mx) * (y[i] - b0 - b1 * v)) ** 2) / sxx ** 2);
+          const z = Math.abs(b1 / se), p = 2 * (1 - normCdf(z));
+          return { per: b1 / 10, p };                                  // 승률 .100당
+        };
+        const sm = slope(rMin), sc = slope(rCar), pfmt = p => p < 0.001 ? '< 0.001' : `= ${d3.format('.2f')(p)}`;
+        const gap = b.m - g.m;
+        d3.select('#s7-lede').html(`Does a rookie grow more on a weak team that hands her minutes, or on a strong team full of veterans to learn from? ` +
+          `Weak teams pick early, so each player here is compared only with others taken at the same pick. ` +
+          `Rookies drafted by the weakest third of teams played <span class="stat">${f1(b.m)}</span> minutes a game against their slot, ` +
+          `those drafted by the strongest third <span class="stat">${f1(g.m)}</span>: ` +
+          (crosses(dm) ? `no clear difference in year one. ` : `about ${d3.format('.1f')(Math.abs(gap))} more minutes a game on a ${gap > 0 ? 'weak' : 'strong'} team, a small edge. `) +
+          (crosses(dc)
+            ? `Past year one, where she lands barely matters: for ${cm.phr} the gap between the two is <span class="stat">${cm.fmt(dc.m)}</span>, with a 95% interval of ${cm.fmt(dc.lo)} to ${cm.fmt(dc.hi)}.`
+            : `For ${cm.phr} the gap is <span class="stat">${cm.fmt(dc.m)}</span> (95% interval ${cm.fmt(dc.lo)} to ${cm.fmt(dc.hi)}), in favor of ${dc.m > 0 ? 'weak' : 'strong'} teams.`));
+        d3.select('#s7-note').html(`Team strength is the drafting team's record the season before the draft (Tulsa and San Antonio records carry over to Dallas and Las Vegas). ` +
+          `Dots are averages with 95% intervals; the bottom row is the weakest third minus the strongest third. ` +
+          `Treating win% as a continuous measure instead of thirds tells the same story: each extra .100 of win% goes with ` +
+          `${d3.format('+.2f')(sm.per)} rookie minutes a game (p ${pfmt(sm.p)}) and ${cm.fmt === CAREER[2].fmt ? d3.format('+.3f')(sc.per) : d3.format('+.2f')(sc.per)} ${cm.unit} (p ${pfmt(sc.p)}). ` +
+          `Trades, roster cuts and small groups make this a comparison, not proof of cause: ` +
+          `strong teams cut rookies who do not fit, so the ones who stay are a filtered group.`);
+      }
+      draw();
+    }
+  }
+
+  // ===================== S2 부록: 컨퍼런스별 슬롯 대비 커리어 =====================
+  {
+    const OUT = [
+      { key: 'yrs', phr: 'WNBA seasons played', label: 'WNBA seasons', unit: 'seasons', get: d => d.yrs || 0, fmt: d3.format('+.1f') },
+      { key: 'ws', phr: 'career Win Shares', label: 'Career Win Shares', unit: 'Win Shares', get: d => d.ws ?? 0, fmt: d3.format('+.1f') },
+    ];
+    let mo = OUT[0], s2cSvg = null;
+    const pool = people.filter(d => d.year <= value.last_draft);
+    measureSelect('s2-conf', 'Measure', OUT, mo.key, m => { mo = m; build(); });
+    function build() {
+      const grid = d3.range(1, d3.max(pool, d => d.pick) + 1);
+      const exp = new Map(lowessJS(pool.map(d => d.pick), pool.map(mo.get), grid, 0.3).map(e => [e.x, Math.max(0, e.y)]));
+      const rows = CONF_GROUPS.map(c => {
+        const r = pool.filter(d => confOf(d) === c).map(d => mo.get(d) - exp.get(d.pick));
+        const m = d3.mean(r), se = d3.deviation(r) / Math.sqrt(r.length);
+        return { c, n: r.length, m, lo: m - 1.96 * se, hi: m + 1.96 * se };
+      }).filter(o => o.n >= 5).sort((p, q) => q.m - p.m);
+      const W = 760, RH = 34, M = { t: 34, r: 30, b: 40, l: 170 }, H = M.t + rows.length * RH + M.b;
+      // 처음 한 번만 만들고, 측정값을 바꾸면 줄 순서·점·구간·축이 이어서 움직임
+      const first = !s2cSvg;
+      const T = () => d3.transition().duration(first ? 0 : DUR).ease(EASE);
+      if (first) {
+        s2cSvg = d3.select('#s2c-chart').html('').append('svg').attr('data-anim', '').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img');
+        s2cSvg.append('g').attr('class', 'grid').attr('transform', `translate(0,${H - M.b})`);
+        s2cSvg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - M.b})`);
+        s2cSvg.append('line').attr('class', 'zero').attr('y1', M.t - 10).attr('y2', H - M.b).attr('stroke', 'var(--text-secondary)').attr('stroke-dasharray', '4 4');
+        s2cSvg.append('text').attr('class', 'annot zl').attr('y', M.t - 16).attr('text-anchor', 'middle').text('Typical for her draft slot');
+        s2cSvg.append('text').attr('class', 'annot').attr('x', W - M.r).attr('y', M.t - 16).attr('text-anchor', 'end').text('Outlasted the slot →');
+        s2cSvg.append('text').attr('class', 'annot').attr('x', M.l).attr('y', M.t - 16).attr('text-anchor', 'start').text('← Fell short');
+        s2cSvg.append('text').attr('class', 'axis-title').attr('x', (M.l + W - M.r) / 2).attr('y', H - 6).attr('text-anchor', 'middle');
+      }
+      const svg = s2cSvg.attr('aria-label', `Average ${mo.label} above or below what is typical for the draft slot, by college conference, with 95% intervals`);
+      const ext = d3.max(rows, o => Math.max(Math.abs(o.lo), Math.abs(o.hi))) * 1.08;
+      const x = d3.scaleLinear().domain([-ext, ext]).range([M.l, W - M.r]).nice();
+      const y = (i) => M.t + i * RH + RH / 2;
+      svg.select('g.grid').transition(T()).call(d3.axisBottom(x).ticks(6).tickSize(-(H - M.t - M.b)).tickFormat(''));
+      svg.select('g.axis').transition(T()).call(d3.axisBottom(x).ticks(6).tickFormat(mo.fmt).tickSizeOuter(0));
+      svg.select('line.zero').transition(T()).attr('x1', x(0)).attr('x2', x(0));
+      svg.select('text.zl').transition(T()).attr('x', x(0));
+      svg.select('text.axis-title').text(`${mo.label} minus the typical for her pick`);
+      const g = svg.selectAll('g.row').data(rows, o => o.c).join(e => {
+        const r = e.append('g').attr('class', 'row').attr('transform', (o, i) => `translate(0,${y(i)})`).style('opacity', first ? 1 : 0);
+        r.append('rect').attr('x', 0).attr('y', -RH / 2).attr('width', W).attr('height', RH).attr('fill', 'transparent');
+        r.append('text').attr('class', 'nm').attr('x', M.l - 14).attr('dy', '0.35em').attr('text-anchor', 'end').style('font-size', '13px').style('fill', 'var(--text-primary)');
+        r.append('line').attr('class', 'ci').attr('x1', x(0)).attr('x2', x(0)).attr('stroke', 'var(--text-secondary)').attr('stroke-width', 2).attr('stroke-linecap', 'round');
+        r.append('circle').attr('r', 6).attr('cx', x(0)).attr('fill', 'var(--series-1)').attr('stroke', 'var(--surface-1)').attr('stroke-width', 2);
+        return r;
+      }, u => u, ex => ex.transition(T()).style('opacity', 0).remove());
+      g.transition(T()).attr('transform', (o, i) => `translate(0,${y(i)})`).style('opacity', 1);
+      g.select('text.nm').html(o => `${o.c} <tspan style="fill:var(--text-secondary)">${o.n}</tspan>`);
+      g.select('line.ci').transition(T()).duration(DUR).attr('x1', o => x(o.lo)).attr('x2', o => x(o.hi));
+      g.select('circle').transition(T()).duration(DUR).attr('cx', o => x(o.m));
+      g.select('rect').on('mousemove', (ev, o) => showTip(ev, `<div class="tt-name">${o.c}</div>
+          <div class="tt-row">Players <b>${o.n}</b></div>
+          <div class="tt-row">Average vs. slot <b>${mo.fmt(o.m)} ${mo.unit}</b></div>
+          <div class="tt-row">95% interval <b>${mo.fmt(o.lo)} to ${mo.fmt(o.hi)}</b></div>`))
+        .on('mouseleave', hideTip);
+      const top = rows[0], bot = rows.at(-1);
+      d3.select('#s2c-lede').html(`Draft slot explains most of a career, so this compares each player with others taken at the same pick. ` +
+        `Each dot is a conference's average gap, drafts ${d3.min(pool, d => d.year)} to ${value.last_draft}, with a 95% interval. ` +
+        `<span class="stat">${top.c}</span> players beat their slot by ${mo.fmt(top.m)} ${mo.unit} on average; <span class="stat">${bot.c}</span> came in at ${mo.fmt(bot.m)}. ` +
+        `Groups are small, so intervals that cross the dashed line are not clear differences.`);
+    }
+    build();
+  }
+
+  // ===================== S5 top-3 timeline =====================
+  {
+    // 드래프트 연도 × 픽 순서 평면에 대학 지표를 평활해서 그라데이션으로 (생존 그래프와 같은 방식)
+    let m5 = COLLEGE_MEASURES[0];
+    const ncaaAll = people.filter(d => d.per != null);
+    addSearch('s5', ncaaAll, 'NCAA draftees only');
+    const PMAX = 36, SIG_P = 2.2, SIG_Y = 0.9;
+    const ramp = t => d3.interpolateMagma(0.98 - 0.9 * t);
+    function buildS5() {
+      const pts = ncaaAll.filter(d => d[m5.key] != null && d.pick <= PMAX);
+      const host = d3.select('#s5-chart').html('');
+      if (pts.length < 20) return;
+      const ys = d3.range(years[0], years.at(-1) + 0.001, 0.25), ps = d3.range(1, PMAX + 0.001, 0.5);
+      const vals = [];
+      ps.forEach(p0 => ys.forEach(y0 => {
+        let num = 0, den = 0;
+        pts.forEach(d => { const w = Math.exp(-0.5 * (((d.pick - p0) / SIG_P) ** 2 + ((d.year - y0) / SIG_Y) ** 2)); num += w * d[m5.key]; den += w; });
+        vals.push(den > 0.05 ? num / den : NaN);
+      }));
+      const fin = vals.filter(Number.isFinite).sort(d3.ascending);
+      const lo = d3.quantile(fin, 0.02), hi = d3.quantile(fin, 0.98);
+      const norm = v => Math.max(0, Math.min(1, (v - lo) / (hi - lo)));
+      const filled = vals.map(v => Number.isFinite(v) ? v : lo);
+      const W = 820, H = 440, M = { t: 14, r: 24, b: 48, l: 60 };
+      const svg = host.append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
+        .attr('aria-label', `Gradient map of final college ${m5.short} by draft year and draft pick`);
+      const x = d3.scaleLinear().domain([years[0], years.at(-1)]).range([M.l, W - M.r]);
+      const y = d3.scaleLinear().domain([1, PMAX]).range([M.t, H - M.b]);
+      const nC = ys.length, nR = ps.length;
+      const cx = c => x(years[0] + c * 0.25), cy = r => y(1 + r * 0.5);
+      const proj = d3.geoPath(d3.geoTransform({ point(px, py) { this.stream.point(cx(px - 0.5), cy(py - 0.5)); } }));
+      svg.append('clipPath').attr('id', 's5clip').append('rect').attr('x', M.l).attr('y', M.t).attr('width', W - M.l - M.r).attr('height', H - M.t - M.b);
+      const g = svg.append('g').attr('clip-path', 'url(#s5clip)');
+      g.append('rect').attr('x', M.l).attr('y', M.t).attr('width', W - M.l - M.r).attr('height', H - M.t - M.b).attr('fill', ramp(0));
+      const th = d3.range(0, 1.0001, 0.025).map(t => lo + t * (hi - lo));
+      g.selectAll('path.band').data(d3.contours().size([nC, nR]).thresholds(th)(filled)).join('path').attr('class', 'band')
+        .attr('d', proj).attr('fill', c => ramp(norm(c.value)));
+      // 기준 등고선 몇 개 (값 라벨)
+      const isoVals = d3.ticks(lo, hi, 4).filter(v => v > lo && v < hi);
+      const darkAt = v => d3.hsl(ramp(norm(v))).l < 0.5;
+      g.selectAll('path.iso').data(d3.contours().size([nC, nR]).thresholds(isoVals)(filled)).join('path').attr('class', 'iso')
+        .attr('d', proj).attr('fill', 'none').attr('stroke', c => darkAt(c.value) ? '#ffffff' : '#2a1036').attr('stroke-width', 1).attr('stroke-opacity', 0.7);
+      // 등고선 값 라벨: 각 선에서 가장 긴 고리의 가운데쯤 한 번
+      d3.contours().size([nC, nR]).thresholds(isoVals)(filled).forEach(c => {
+        const ring = d3.greatest(c.coordinates.flat(), r => r.length);
+        if (!ring || ring.length < 30) return;
+        const inside = ring.filter(([px, py]) => px > 3 && px < nC - 3 && py > 2 && py < nR - 2);
+        if (inside.length < 10) return;
+        const [px, py] = inside[Math.floor(inside.length * 0.5)];
+        const X = cx(px - 0.5), Y = cy(py - 0.5);
+        g.append('text').attr('x', X).attr('y', Y + 4).attr('text-anchor', 'middle').style('font-size', '11px').style('font-weight', 600)
+          .style('paint-order', 'stroke').attr('stroke', darkAt(c.value) ? '#1d0b2a' : '#ffffff').attr('stroke-width', 3)
+          .attr('fill', darkAt(c.value) ? '#ffffff' : '#2a1036').text(m5.fmt(c.value));
+      });
+      // 라운드 경계 (2014–2024 기준 12팀) 안내선
+      [12.5, 24.5].forEach((p, i) => {
+        svg.append('line').attr('x1', M.l).attr('x2', W - M.r).attr('y1', y(p)).attr('y2', y(p)).attr('stroke', '#ffffff').attr('stroke-opacity', 0.55).attr('stroke-dasharray', '4 4');
+        svg.append('text').attr('class', 'pin-label').style('font-size', '11px').style('font-weight', 500)
+          .attr('x', W - M.r - 6).attr('y', y(p) - 5).attr('text-anchor', 'end').text(i ? 'Round 3 ↓' : 'Round 2 ↓');
+      });
+      svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - M.b})`).call(d3.axisBottom(x).tickValues(years).tickFormat(d3.format('d')).tickSizeOuter(0));
+      svg.append('g').attr('class', 'axis').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).tickValues([1, 6, 12, 18, 24, 30, 36]).tickSizeOuter(0));
+      svg.append('text').attr('class', 'axis-title').attr('x', (M.l + W - M.r) / 2).attr('y', H - 10).attr('text-anchor', 'middle').text('Draft year');
+      svg.append('text').attr('class', 'axis-title').attr('transform', `translate(18,${(M.t + H - M.b) / 2}) rotate(-90)`).attr('text-anchor', 'middle').text('Overall draft pick (earliest at top)');
+      // 선택한 선수 위치
+      const pinG = svg.append('g').attr('pointer-events', 'none');
+      const P = new Map(pts.map(d => [d, { x: x(d.year), y: y(d.pick) }]));
+      keyed.set('#s5-chart', () => {
+        const d = state.pinned && P.has(state.pinned) ? state.pinned : null;
+        pinG.selectAll('*').remove();
+        if (!d) return;
+        const q = P.get(d);
+        pinG.append('circle').attr('cx', q.x).attr('cy', q.y).attr('r', 7).attr('fill', 'none').attr('stroke', '#ffffff').attr('stroke-width', 3);
+        pinG.append('circle').attr('cx', q.x).attr('cy', q.y).attr('r', 7).attr('fill', 'none').attr('stroke', '#1d0b2a').attr('stroke-width', 1.5);
+        pinG.append('text').attr('class', 'pin-label').attr('x', q.x > W - 200 ? q.x - 12 : q.x + 12).attr('text-anchor', q.x > W - 200 ? 'end' : 'start').attr('y', q.y + 4).text(d.name);
+      });
+      registerMembers('s5', pts, d => d.per == null ? 'No NCAA season in the data' : d.pick > PMAX ? `Picked after No. ${PMAX}` : 'Not in this chart');
+      // 호버: 그 칸의 평활 값 + 실제 그 자리에 뽑힌 선수
+      const ch = svg.append('g').attr('pointer-events', 'none').attr('opacity', 0);
+      const dot = ch.append('circle').attr('r', 5).attr('fill', 'none').attr('stroke', '#ffffff').attr('stroke-width', 2);
+      const byKey = new Map(pts.map(d => [`${d.year}-${d.pick}`, d]));
+      svg.append('rect').attr('x', M.l).attr('y', M.t).attr('width', W - M.l - M.r).attr('height', H - M.t - M.b).attr('fill', 'transparent')
+        .on('mousemove', ev => {
+          const [mx, my] = d3.pointer(ev);
+          const yr = Math.round(x.invert(mx)), pk = Math.max(1, Math.min(PMAX, Math.round(y.invert(my))));
+          const v = vals[Math.round((pk - 1) / 0.5) * nC + Math.round((yr - years[0]) / 0.25)];
+          const who = byKey.get(`${yr}-${pk}`);
+          ch.attr('opacity', 1); dot.attr('cx', x(yr)).attr('cy', y(pk));
+          setHover(who || null);
+          showTip(ev, `<div class="tt-name">${yr} draft, pick ${pk}</div>
+            <div class="tt-row">Typical ${m5.short} around here <b>${Number.isFinite(v) ? m5.fmt(v) : '—'}</b></div>
+            ${who ? `<div class="tt-row">${who.name} <b>${m5.fmt(who[m5.key])}</b></div><div class="tt-row">Click to select her</div>` : '<div class="tt-row">No NCAA player at this pick</div>'}`);
+        })
+        .on('mouseleave', () => { ch.attr('opacity', 0); hideTip(); setHover(null); })
+        .on('click', () => { if (state.hover) togglePin(state.hover); });
+      keyed.get('#s5-chart')();
+      // 범례 + 본문
+      d3.select('#s5-legend').html(`<span>${m5.fmt(lo)}</span><span style="width:180px;height:10px;border-radius:3px;display:inline-block;
+        background:linear-gradient(90deg, ${ramp(0)}, ${ramp(0.5)}, ${ramp(1)})"></span><span>${m5.fmt(hi)} final college ${m5.short}</span>
+        <span style="margin-left:12px">Thin lines join spots with the same smoothed value, like elevation lines on a map.</span>`);
+      const r1 = years.map(yr => ({ yr, v: d3.mean(pts.filter(d => d.year === yr && d.pick <= 12), d => d[m5.key]) })).filter(o => o.v != null);
+      const best = d3.greatest(r1, o => o.v), worst = d3.least(r1, o => o.v);
+      d3.select('#s5-lede').html(`Every drafted NCAA player sits at her draft year and pick, and the color shows how strong final college seasons were around that spot. ` +
+        `Read across a row to follow one draft slot through the years. The strongest first rounds by ${m5.short} came in <span class="stat">${best.yr}</span> ` +
+        `(average ${m5.fmt(best.v)}); the weakest in <span class="stat">${worst.yr}</span> (${m5.fmt(worst.v)}).`);
+    }
+    buildS5();
+    measureSelect('s5', 'College measure', COLLEGE_MEASURES, m5.key, m => { m5 = m; buildS5(); });
+  }
+});
+</script>
+</body>
+</html>

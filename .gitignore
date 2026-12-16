@@ -1,0 +1,32 @@
+# Basketball Reference page cache (raw HTML, not redistributed)
+cache/
+
+# Contest dataset (download it yourself, see README); root only, site/data/ stays tracked
+/data/
+
+# Intermediate tables, figures and reports (rebuilt by the scripts)
+out/
+
+# Logs
+*.log
+logs/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Claude
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+
+# Archives
+*.zip
