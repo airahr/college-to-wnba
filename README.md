@@ -2,7 +2,7 @@
 
 An interactive look at how NCAA women's basketball players turn into WNBA careers: who gets drafted, where they come from, how long they last, and whether their college numbers carry over.
 
-**Live site:** https://USERNAME.github.io/REPO-NAME/
+**Live site:** https://airahr.github.io/college-to-wnba/
 
 Built for the Big Ten Academic Alliance (BTAA) Data Visualization Championship, Love Data Week 2027.
 
