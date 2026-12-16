@@ -5,6 +5,15 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22%23f47230%22/%3E%3Cpath d=%22M2 16h28M16 2v28M6 6c5 5 5 15 0 20M26 6c-5 5-5 15 0 20%22 stroke=%22%23111%22 stroke-width=%221.6%22 fill=%22none%22/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>From College to the WNBA</title>
+<meta name="description" content="479 WNBA draftees, 2014–2026: does a player's final college season predict where she is drafted, and how she performs as a pro?">
+<meta property="og:type" content="website">
+<meta property="og:title" content="From College to the WNBA">
+<meta property="og:description" content="479 WNBA draftees, 2014–2026: does a player's final college season predict where she is drafted, and how she performs as a pro?">
+<meta property="og:url" content="https://airahr.github.io/college-to-wnba/">
+<meta property="og:image" content="https://airahr.github.io/college-to-wnba/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-sankey@0.12.3/dist/d3-sankey.min.js"></script>
@@ -219,7 +228,7 @@
   .combo li .sub { color: var(--text-secondary); font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .combo li[aria-selected="true"] { background: var(--surface-2); }
   .combo li.empty { color: var(--text-secondary); cursor: default; }
-  .dock { position: fixed; right: 20px; bottom: 20px; width: 320px; max-height: calc(100vh - 40px); overflow-y: auto; z-index: 40;
+  .dock { position: fixed; right: 20px; bottom: 20px; width: 320px; max-height: calc(100vh - 40px); overflow-y: auto; overscroll-behavior: contain; z-index: 40;
     background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px 14px;
     box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22); }
   .dock[hidden] { display: none; }
@@ -243,13 +252,11 @@
   .chart-row.solo > .chart { max-width: 960px; }
   .dock table.cmp { table-layout: fixed; }
   .dock table.cmp th:first-child, .dock table.cmp td:first-child { width: 46%; }
-  .swipe-hint { display: none; font-size: 12px; color: var(--text-secondary); margin: 2px 0 6px; }
   @media (max-width: 700px) {
     /* 폰: 차트는 최소 폭을 두고 옆으로 밀어서 보게 (글자가 너무 작아지지 않게) */
     .chart { overflow-x: auto; -webkit-overflow-scrolling: touch; }
     .chart > svg { min-width: 640px; }
     #s0-chart > svg { min-width: 760px; }
-    .swipe-hint { display: block; }
     .wrap { padding: 0 18px; }
     section h2 { font-size: 30px; }
     .controls { gap: 10px 14px; }
@@ -357,7 +364,6 @@
     <h2>Where draftees come from, and where they end up</h2>
     <p class="lede" id="s0-lede"></p>
     <div class="controls"><div class="chips" id="s0-conf"></div></div>
-    <div class="swipe-hint">Swipe sideways to see the whole chart.</div>
     <p class="note" id="s0-key"></p>
     <div class="s0-wrap"><div class="chart" id="s0-chart"></div><div class="s0-side"><aside class="s0-sum" id="s0-sum" aria-live="polite"></aside></div></div>
   </section>
@@ -373,7 +379,6 @@
       </div>
     </div>
     <div class="legend" id="s2-legend"></div>
-    <div class="swipe-hint">Swipe sideways to see the whole chart.</div>
     <div class="chart-row solo"><div class="chart" id="s2-surface" style="max-width:760px"></div><div class="chart" id="s2-lines" style="display:none;max-width:760px"></div><div class="chart" id="s2-chart" style="display:none;max-width:760px"></div></div>
     <p class="callout" id="s2-callout"></p>
     <div class="subpanel" id="s2-conf">
@@ -388,7 +393,6 @@
     <h2>Draft classes, year by year</h2>
     <p class="lede" id="s5-lede"></p>
     <div class="legend" id="s5-legend"></div>
-    <div class="swipe-hint">Swipe sideways to see the whole chart.</div>
     <div class="chart-row solo">
       <div class="chart" id="s5-chart"></div>
     </div>
@@ -410,7 +414,6 @@
       <button class="link" id="toggle-table">Show as table</button>
     </div>
     <div class="legend" id="s1-legend"><span><span class="line"></span>Typical college PER+ at that pick</span><span><span class="band"></span>Middle 50% of players</span></div>
-    <div class="swipe-hint">Swipe sideways to see the whole chart.</div>
     <div class="chart-row solo">
       <div class="chart" id="s1-chart"></div>
     </div>
@@ -421,7 +424,6 @@
     <h2>Once on the floor, college production carries over</h2>
     <p class="lede" id="s3-lede"></p>
     <div class="legend" id="s3-legend"></div>
-    <div class="swipe-hint">Swipe sideways to see the whole chart.</div>
     <div class="chart-row solo">
       <div class="chart" id="s3-chart"></div>
     </div>
@@ -431,7 +433,6 @@
     <h2>How much do college numbers shrink in year one?</h2>
     <p class="lede" id="s6-lede"></p>
     <div class="legend" id="s6-legend"></div>
-    <div class="swipe-hint">Swipe sideways to see the whole chart.</div>
     <div class="chart-row solo">
       <div class="chart" id="s6-chart"></div>
     </div>
@@ -441,7 +442,6 @@
     <h2>Steals and busts</h2>
     <p class="lede" id="s4-lede"></p>
     <div class="legend" id="s4-legend"></div>
-    <div class="swipe-hint">Swipe sideways to see the whole chart.</div>
     <div class="chart-row solo">
       <div class="chart" id="s4-chart"></div>
     </div>
@@ -465,6 +465,7 @@
     <summary>How this was built</summary>
     <p><b>Players.</b> Every WNBA draftee from 2014 to 2026 (Basketball Reference). Draftees from NCAA programs were matched to the NCAA Women's Basketball dataset by name and school, including name changes after marriage. International draftees have no college line and appear only in the survival curves.</p>
     <p><b>College PER+.</b> Player Efficiency Rating computed from box scores with league constants from each NCAA Division I season, scaled so the D-I average is 100. It is adjusted lightly for strength of schedule: team ratings come from a margin-per-100-possessions model, and the adjustment strength was chosen by how well it predicts WNBA efficiency. A full adjustment barely changed predictive accuracy, so the effect is small.</p>
+    <p><b>Why two different yardsticks.</b> College production is measured with a rate stat (PER+) and WNBA careers mostly with a cumulative one (Win Shares). NCAA teams and schedules differ so much that a cumulative, team-share stat would largely reward playing for a strong team; PER+ asks how well she played per minute against her own league. For the pro side the question flips to how much a career added in total, which is what Win Shares accumulates.</p>
     <p><b>WNBA outcomes.</b> Seasons played, games, Win Shares, and Win Shares per 40 minutes from Basketball Reference. Survival curves treat players still active in 2026 as ongoing careers (Kaplan–Meier). The steals-and-busts chart uses drafts through 2021 so every player has had at least five seasons.</p>
     <p><b>Coverage.</b> The NCAA dataset has usable box scores from the 2013–14 season onward, and only about a third of games for 2014–2016, so those early seasons are noisier.</p>
   </details>
@@ -533,6 +534,7 @@ const keyed = new Map();   // 다시 그려지는 차트용 (같은 키로 덮�
 const emit = () => { listeners.forEach(f => f()); keyed.forEach(f => f()); };
 const setHover = d => { if (state.hover !== d) { state.hover = d; emit(); } };
 const togglePin = d => { state.pinned = d && state.pinned !== d ? d : null; emit(); };
+const NO_HOVER = window.matchMedia('(hover: none)').matches;   // 터치: 첫 탭 = 이름(hover 대체), 같은 점 두 번째 탭 = 선수 패널
 
 // ---------- tooltip ----------
 const tt = d3.select('#tt');
@@ -962,10 +964,16 @@ function scatter(o) {
     return Math.hypot(p.x - mx, p.y - my) < 26 ? d : null;
   }
   overlay.on('mousemove', ev => {
+    if (NO_HOVER) return;
     const d = nearest(ev); setHover(d);
     d ? showTip(ev, o.tip(d)) : hideTip();
-  }).on('mouseleave', () => { setHover(null); hideTip(); })
-    .on('click', ev => { const d = nearest(ev); if (d) togglePin(d); });
+  }).on('mouseleave', () => { if (NO_HOVER) return; setHover(null); hideTip(); })
+    .on('click', ev => {
+      const d = nearest(ev);
+      if (!d) { if (NO_HOVER) { setHover(null); hideTip(); } return; }
+      if (NO_HOVER && state.hover !== d && state.pinned !== d) { setHover(d); showTip(ev, o.tip(d)); return; }
+      hideTip(); togglePin(d);
+    });
   keyed.set(o.el, drawFocus);
   if (!o.fill) repaints.set(o.el, () => dots.selectAll('circle').attr('fill', dotFill));
   return { update, x, y, svg, P };
@@ -1884,17 +1892,25 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
         const all = st.pts.flatMap(p => { const q = pos(p); return [{ p, x: q.cx, y: q.cy }, { p, x: q.rx, y: q.ry }]; });
         const del = d3.Delaunay.from(all, a => a.x, a => a.y);
         const raw = (v, a) => st.rate ? `${d3.format('.1%')(v)}${a ? ` on ${Math.round(a)} att.` : ''}` : d3.format('.1f')(v);
+        const findNear = ev => { const [mx, my] = d3.pointer(ev); const a = all[del.find(mx, my)]; return a && Math.hypot(a.x - mx, a.y - my) < 14 ? a.p : null; };
+        const tipOf = near => {
+          const zr = z ? `<div class="tt-row">vs. own league <b>${fmtSigned(near.x)}σ → ${fmtSigned(near.y)}σ</b></div>` : '';
+          return tipPlayer(near.d, `<div class="tt-row">College <b>${raw(near.xv, near.xa)}</b></div><div class="tt-row">WNBA rookie <b>${raw(near.yv, near.ya)}</b></div>${zr}`);
+        };
         g.select('rect.hit')
           .on('mousemove', ev => {
-            const [mx, my] = d3.pointer(ev); const a = all[del.find(mx, my)];
-            const near = a && Math.hypot(a.x - mx, a.y - my) < 14 ? a.p : null;
+            if (NO_HOVER) return;
+            const near = findNear(ev);
             setHover(near ? near.d : null);
-            if (!near) return hideTip();
-            const zr = z ? `<div class="tt-row">vs. own league <b>${fmtSigned(near.x)}σ → ${fmtSigned(near.y)}σ</b></div>` : '';
-            showTip(ev, tipPlayer(near.d, `<div class="tt-row">College <b>${raw(near.xv, near.xa)}</b></div><div class="tt-row">WNBA rookie <b>${raw(near.yv, near.ya)}</b></div>${zr}`));
+            near ? showTip(ev, tipOf(near)) : hideTip();
           })
-          .on('mouseleave', () => { setHover(null); hideTip(); })
-          .on('click', () => { if (state.hover) togglePin(state.hover); });
+          .on('mouseleave', () => { if (NO_HOVER) return; setHover(null); hideTip(); })
+          .on('click', ev => {
+            const near = findNear(ev);
+            if (!near) { if (NO_HOVER) { setHover(null); hideTip(); } return; }
+            if (NO_HOVER && state.hover !== near.d && state.pinned !== near.d) { setHover(near.d); showTip(ev, tipOf(near)); return; }
+            hideTip(); togglePin(near.d);
+          });
         charts.push(() => {
           const ds = [state.pinned, state.hover].filter(d => d && P.has(d)).map(d => ({ d, q: pos(P.get(d)) }));
           focus.selectAll('line').data(ds, o => o.d.id).join('line').attr('x1', o => o.q.cx).attr('y1', o => o.q.cy).attr('x2', o => o.q.rx).attr('y2', o => o.q.ry)
@@ -1979,7 +1995,7 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
       d3.select('#s4-lede').html(`${mv.label} for every player drafted from ${years[0]} to ${value.last_draft}, so each has had at least five seasons. ` +
         `Players who never reached the league count as zero. The line is what a pick in that slot typically returns; distance above it is surplus value. ` +
         `Dotted drops mark the first-rounders who fell furthest short. ` +
-        `Named players are the five who beat their slot by the most. Hover any dot for her name.` +
+        `Named players are the five who beat their slot by the most. ${NO_HOVER ? 'Tap a dot for her name; tap it again to open her panel.' : 'Hover any dot for her name.'}` +
 
         (s4und.length ? ` The gold lane on the right holds <span class="stat">${s4und.length}</span> undrafted players who entered the league by ${value.last_draft}. Only the ones who made a roster are visible, so treat it as a list of finds, not a success rate.` : ''));
       d3.select('#s4-legend').html(ROUNDS.map(r => `<span>${swatch(r.color)}${r.label}</span>`).join('') + (s4und.length ? `<span>${swatch(UNDRAFTED_COLOR)}Undrafted</span>` : '') +
@@ -2284,20 +2300,25 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
       const ch = svg.append('g').attr('pointer-events', 'none').attr('opacity', 0);
       const dot = ch.append('circle').attr('r', 5).attr('fill', 'none').attr('stroke', '#ffffff').attr('stroke-width', 2);
       const byKey = new Map(pts.map(d => [`${d.year}-${d.pick}`, d]));
+      const probe = ev => {
+        const [mx, my] = d3.pointer(ev);
+        const yr = Math.round(x.invert(mx)), pk = Math.max(1, Math.min(PMAX, Math.round(y.invert(my))));
+        const v = vals[Math.round((pk - 1) / 0.5) * nC + Math.round((yr - years[0]) / 0.25)];
+        const who = byKey.get(`${yr}-${pk}`);
+        ch.attr('opacity', 1); dot.attr('cx', x(yr)).attr('cy', y(pk));
+        setHover(who || null);
+        showTip(ev, `<div class="tt-name">${yr} draft, pick ${pk}</div>
+          <div class="tt-row">Typical ${m5.short} around here <b>${Number.isFinite(v) ? m5.fmt(v) : '—'}</b></div>
+          ${who ? `<div class="tt-row">${who.name} <b>${m5.fmt(who[m5.key])}</b></div><div class="tt-row">${NO_HOVER ? 'Tap again to select her' : 'Click to select her'}</div>` : '<div class="tt-row">No NCAA player at this pick</div>'}`);
+        return who;
+      };
       svg.append('rect').attr('x', M.l).attr('y', M.t).attr('width', W - M.l - M.r).attr('height', H - M.t - M.b).attr('fill', 'transparent')
-        .on('mousemove', ev => {
-          const [mx, my] = d3.pointer(ev);
-          const yr = Math.round(x.invert(mx)), pk = Math.max(1, Math.min(PMAX, Math.round(y.invert(my))));
-          const v = vals[Math.round((pk - 1) / 0.5) * nC + Math.round((yr - years[0]) / 0.25)];
-          const who = byKey.get(`${yr}-${pk}`);
-          ch.attr('opacity', 1); dot.attr('cx', x(yr)).attr('cy', y(pk));
-          setHover(who || null);
-          showTip(ev, `<div class="tt-name">${yr} draft, pick ${pk}</div>
-            <div class="tt-row">Typical ${m5.short} around here <b>${Number.isFinite(v) ? m5.fmt(v) : '—'}</b></div>
-            ${who ? `<div class="tt-row">${who.name} <b>${m5.fmt(who[m5.key])}</b></div><div class="tt-row">Click to select her</div>` : '<div class="tt-row">No NCAA player at this pick</div>'}`);
-        })
-        .on('mouseleave', () => { ch.attr('opacity', 0); hideTip(); setHover(null); })
-        .on('click', () => { if (state.hover) togglePin(state.hover); });
+        .on('mousemove', ev => { if (!NO_HOVER) probe(ev); })
+        .on('mouseleave', () => { if (NO_HOVER) return; ch.attr('opacity', 0); hideTip(); setHover(null); })
+        .on('click', ev => {
+          if (NO_HOVER) { const prev = state.hover; const who = probe(ev); if (!who || who !== prev) return; }
+          if (state.hover) { hideTip(); ch.attr('opacity', 0); togglePin(state.hover); }
+        });
       keyed.get('#s5-chart')();
       // 범례 + 본문
       d3.select('#s5-legend').html(`<span>${m5.fmt(lo)}</span><span style="width:180px;height:10px;border-radius:3px;display:inline-block;
