@@ -2197,8 +2197,8 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
         const r = e.append('g').attr('class', 'row').attr('transform', (o, i) => `translate(0,${y(i)})`).style('opacity', first ? 1 : 0);
         r.append('rect').attr('x', 0).attr('y', -RH / 2).attr('width', W).attr('height', RH).attr('fill', 'transparent');
         r.append('text').attr('class', 'nm').attr('x', M.l - 14).attr('dy', '0.35em').attr('text-anchor', 'end').style('font-size', '13px').style('fill', 'var(--text-primary)');
-        r.append('line').attr('class', 'ci').attr('x1', x(0)).attr('x2', x(0)).attr('stroke', 'var(--text-secondary)').attr('stroke-width', 2).attr('stroke-linecap', 'round');
-        r.append('circle').attr('r', 6).attr('cx', x(0)).attr('fill', 'var(--series-1)').attr('stroke', 'var(--surface-1)').attr('stroke-width', 2);
+        r.append('line').attr('class', 'ci').attr('pointer-events', 'none').attr('x1', x(0)).attr('x2', x(0)).attr('stroke', 'var(--text-secondary)').attr('stroke-width', 2).attr('stroke-linecap', 'round');
+        r.append('circle').attr('pointer-events', 'none').attr('r', 6).attr('cx', x(0)).attr('fill', 'var(--series-1)').attr('stroke', 'var(--surface-1)').attr('stroke-width', 2);
         return r;
       }, u => u, ex => ex.transition(T()).style('opacity', 0).remove());
       g.transition(T()).attr('transform', (o, i) => `translate(0,${y(i)})`).style('opacity', 1);
