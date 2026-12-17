@@ -1890,6 +1890,14 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
           .filter(p => p.x != null && p.y != null && (z || p.x > 0));
         st.mx = d3.median(st.pts, p => p.x); st.my = d3.median(st.pts, p => p.y);
         st.change = z ? st.my - st.mx : st.rate ? st.my - st.mx : st.my / st.mx - 1;
+        // σ 모드: 루키 σ를 대학 σ에 회귀한 기대치 대비 잔차. 대학에서 극단적일수록 많이
+        // 떨어지는 평균 회귀를 반영한 "같은 출발점 대비 얼마나 버텼나"다.
+        if (z && st.pts.length > 10) {
+          const mx0 = d3.mean(st.pts, p => p.x), my0 = d3.mean(st.pts, p => p.y);
+          const b = d3.sum(st.pts, p => (p.x - mx0) * (p.y - my0)) / d3.sum(st.pts, p => (p.x - mx0) ** 2);
+          const a = my0 - b * mx0;
+          st.pts.forEach(p => p.resid = p.y - (a + b * p.x));
+        } else st.pts.forEach(p => p.resid = null);
       });
       const order = STATS;      // 순서 고정: 모드를 바꿔도 줄은 그대로, 점·화살표만 움직임
       const chg = st => z ? `${fmtSigned(st.change)}σ` : st.rate ? `${fmtSigned(st.change * 100)} pp`
@@ -1899,14 +1907,16 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
       d3.select('#s6-lede').html(z
         ? `Here every number is measured against its own league that season: college stats against all qualified Division I players, rookie stats against all WNBA players with 10+ games and 10+ minutes a game. ` +
           `0 is that league's average and each step is one standard deviation. Draftees start well above their college peers; the drop shows how much of that edge survives. ` +
-          `The edge shrinks most in <span class="stat">${worst.name.toLowerCase()}</span> (${chg(worst)}).`
+          `The edge shrinks most in <span class="stat">${worst.name.toLowerCase()}</span> (${chg(worst)}). ` +
+          `Teal rookie dots had the softest landing: they kept at least half a σ more of their edge than rookies starting from the same college level typically keep (dominant college players lose more σ on average, and that pull is already accounted for).`
         : `For the <span class="stat">${both.length}</span> draftees who played real minutes as rookies (at least ${MIN_G} games and ${MIN_MPG} minutes a game), ` +
           `each row compares her final college season (top strip) with her first WNBA season (bottom strip). Counting stats are per 40 minutes, so less playing time does not explain the drop. ` +
           `Shooting percentages are adjusted for attempts: a player who went 6 for 10 is pulled toward the league average far more than one who went 120 for 200. ` +
           `Changes in shooting are in percentage points (pp).`);
       d3.select('#s6-legend').html(`<span><span class="swatch" style="background:var(--text-secondary);opacity:.45"></span>Final college season</span>` +
         `<span><span class="swatch" style="background:var(--series-2)"></span>WNBA rookie season</span><span><span class="line"></span>Median, college → rookie</span>` +
-        (z ? `<span><span class="line" style="background:none;border-top:2px dashed var(--text-secondary)"></span>League average (0σ)</span>` : ''));
+        (z ? `<span><span class="line" style="background:none;border-top:2px dashed var(--text-secondary)"></span>League average (0σ)</span>` +
+          `<span><span class="swatch" style="background:var(--series-3)"></span>Kept her edge: 0.5σ+ above what rookies from her college level typically keep</span>` : ''));
 
       // 모바일: 제목·값을 스트립 위 한 줄로 올리고 스트립이 전체 폭을 쓴다
       const W = MOBILE ? 390 : 760, rowH = MOBILE ? 168 : 96,
@@ -1966,9 +1976,10 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
         const dot = (sel, cls, fx, fy, fill, op) => sel.selectAll('circle').data(st.pts, p => p.d.id).join(
           e => e.append('circle').attr('r', 2.6).attr('cx', fx).attr('cy', fy).attr('fill', fill).attr('fill-opacity', 0),
           u => u, ex => ex.transition(T()).attr('fill-opacity', 0).remove())
+          .attr('fill', fill)
           .transition(T()).attr('cx', fx).attr('cy', fy).attr('fill-opacity', op);
         dot(g.select('g.dc'), 'c', p => pos(p).cx, p => pos(p).cy, 'var(--text-secondary)', 0.4);
-        dot(g.select('g.dr'), 'r', p => pos(p).rx, p => pos(p).ry, 'var(--series-2)', 0.65);
+        dot(g.select('g.dr'), 'r', p => pos(p).rx, p => pos(p).ry, p => z && p.resid != null && p.resid >= 0.5 ? 'var(--series-3)' : 'var(--series-2)', 0.65);
         g.select('line.m1').transition(T()).attr('x1', x(st.mx)).attr('x2', x(st.mx));
         g.select('line.m2').transition(T()).attr('x1', x(st.my)).attr('x2', x(st.my));
         g.select('path.arr').transition(T()).attr('d', `M${x(st.mx)},${yC + band / 2 + 3} L${x(st.my)},${yR - band / 2 - 3}`);
@@ -1982,7 +1993,9 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
         const findNear = ev => { const [mx, my] = d3.pointer(ev); const a = all[del.find(mx, my)]; return a && Math.hypot(a.x - mx, a.y - my) < 14 ? a.p : null; };
         const tipOf = near => {
           const zr = z ? `<div class="tt-row">vs. own league <b>${fmtSigned(near.x)}σ → ${fmtSigned(near.y)}σ</b></div>` : '';
-          return tipPlayer(near.d, `<div class="tt-row">College <b>${raw(near.xv, near.xa)}</b></div><div class="tt-row">WNBA rookie <b>${raw(near.yv, near.ya)}</b></div>${zr}`);
+          const tr = z && near.resid != null
+            ? `<div class="tt-row">vs. typical rookie from her college level <b>${Math.abs(near.resid).toFixed(1)}σ ${near.resid >= 0 ? 'better' : 'worse'}</b></div>` : '';
+          return tipPlayer(near.d, `<div class="tt-row">College <b>${raw(near.xv, near.xa)}</b></div><div class="tt-row">WNBA rookie <b>${raw(near.yv, near.ya)}</b></div>${zr}${tr}`);
         };
         g.select('rect.hit')
           .on('mousemove', ev => {
