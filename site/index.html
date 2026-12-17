@@ -1814,7 +1814,7 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
         ? gl.map((g, i) => `<span><span class="line" style="background:var(${GCOL[i]})"></span>${g.name} (${g.n})${g.line ? '' : ', too few for a line'}</span>`).join('') +
           `<span><span class="line" style="background:none;border-top:2px dashed var(--text-secondary);height:0"></span>All players</span>`
         : ROUNDS.map(r => `<span class="rk">${swatch(r.color)}${r.label}</span>`).join('') + (proU.length ? `<span class="rk">${swatch(UNDRAFTED_COLOR)}Undrafted</span>` : '') +
-        `<span><span class="line"></span>Typical ${my.label} at that ${mx.short}</span><span><span class="band"></span>Middle 50%</span>`);
+        `<span><span class="line"></span>Typical ${my.label} at that ${mx.short}</span><span><span class="band"></span>Middle 50%</span><span><span class="swatch" style="background:var(--series-1);opacity:.35"></span>Faded: one WNBA season so far</span>`);
       const top = pro.slice().sort((a, b) => b[my.key] - a[my.key]).slice(0, 5);
       const allPts = pro.concat(proU);
       const ye = d3.extent(allPts, d => d[my.key]), pad = (ye[1] - ye[0]) * 0.06, xe = d3.extent(allPts, d => d[mx.key]), xp = (xe[1] - xe[0]) * 0.04;
