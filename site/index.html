@@ -2214,7 +2214,10 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
       d3.select('#s2c-lede').html(`Draft slot explains most of a career, so this compares each player with others taken at the same pick. ` +
         `Each dot is a conference's average gap, drafts ${d3.min(pool, d => d.year)} to ${value.last_draft}, with a 95% interval. ` +
         `<span class="stat">${top.c}</span> players beat their slot by ${mo.fmt(top.m)} ${mo.unit} on average; <span class="stat">${bot.c}</span> came in at ${mo.fmt(bot.m)}. ` +
-        `Groups are small, so intervals that cross the dashed line are not clear differences.`);
+        `Groups are small, so intervals that cross the dashed line are not clear differences. ` +
+        `Even the ACC's edge, whose interval clears the line for career Win Shares, is best read as a hint, not proof: ` +
+        `it is the largest of eight groups (a label-shuffling test puts p&nbsp;≈&nbsp;0.26), it halves without its two biggest careers, ` +
+        `and it does not hold up when careers are measured in seasons played.`);
     }
     build();
   }
@@ -2227,52 +2230,60 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
     addSearch('s5', ncaaAll, 'NCAA draftees only');
     const PMAX = 36, SIG_P = 2.2, SIG_Y = 0.9;
     const ramp = t => d3.interpolateMagma(0.98 - 0.9 * t);
-    function buildS5() {
-      const pts = ncaaAll.filter(d => d[m5.key] != null && d.pick <= PMAX);
-      const host = d3.select('#s5-chart').html('');
-      if (pts.length < 20) return;
-      const ys = d3.range(years[0], years.at(-1) + 0.001, 0.25), ps = d3.range(1, PMAX + 0.001, 0.5);
+    const ys = d3.range(years[0], years.at(-1) + 0.001, 0.25), ps = d3.range(1, PMAX + 0.001, 0.5);
+    const nC = ys.length, nR = ps.length;
+    function gridFor(m) {
+      const pts = ncaaAll.filter(d => d[m.key] != null && d.pick <= PMAX);
       const vals = [];
       ps.forEach(p0 => ys.forEach(y0 => {
         let num = 0, den = 0;
-        pts.forEach(d => { const w = Math.exp(-0.5 * (((d.pick - p0) / SIG_P) ** 2 + ((d.year - y0) / SIG_Y) ** 2)); num += w * d[m5.key]; den += w; });
+        pts.forEach(d => { const w = Math.exp(-0.5 * (((d.pick - p0) / SIG_P) ** 2 + ((d.year - y0) / SIG_Y) ** 2)); num += w * d[m.key]; den += w; });
         vals.push(den > 0.05 ? num / den : NaN);
       }));
       const fin = vals.filter(Number.isFinite).sort(d3.ascending);
-      const lo = d3.quantile(fin, 0.02), hi = d3.quantile(fin, 0.98);
-      const norm = v => Math.max(0, Math.min(1, (v - lo) / (hi - lo)));
-      const filled = vals.map(v => Number.isFinite(v) ? v : lo);
+      return { pts, vals, lo: d3.quantile(fin, 0.02), hi: d3.quantile(fin, 0.98) };
+    }
+    let morph = null, morphTimer = null;
+    function buildS5() {
+      let cur = gridFor(m5);
+      if (cur.pts.length < 20) return;
+      const host = d3.select('#s5-chart').html('');
       const W = 820, H = 440, M = { t: 14, r: 24, b: 48, l: 60 };
-      const svg = host.append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
-        .attr('aria-label', `Gradient map of final college ${m5.short} by draft year and draft pick`);
+      const svg = host.append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img');
       const x = d3.scaleLinear().domain([years[0], years.at(-1)]).range([M.l, W - M.r]);
       const y = d3.scaleLinear().domain([1, PMAX]).range([M.t, H - M.b]);
-      const nC = ys.length, nR = ps.length;
       const cx = c => x(years[0] + c * 0.25), cy = r => y(1 + r * 0.5);
       const proj = d3.geoPath(d3.geoTransform({ point(px, py) { this.stream.point(cx(px - 0.5), cy(py - 0.5)); } }));
       svg.append('clipPath').attr('id', 's5clip').append('rect').attr('x', M.l).attr('y', M.t).attr('width', W - M.l - M.r).attr('height', H - M.t - M.b);
       const g = svg.append('g').attr('clip-path', 'url(#s5clip)');
       g.append('rect').attr('x', M.l).attr('y', M.t).attr('width', W - M.l - M.r).attr('height', H - M.t - M.b).attr('fill', ramp(0));
-      const th = d3.range(0, 1.0001, 0.025).map(t => lo + t * (hi - lo));
-      g.selectAll('path.band').data(d3.contours().size([nC, nR]).thresholds(th)(filled)).join('path').attr('class', 'band')
-        .attr('d', proj).attr('fill', c => ramp(norm(c.value)));
-      // 기준 등고선 몇 개 (값 라벨)
-      const isoVals = d3.ticks(lo, hi, 4).filter(v => v > lo && v < hi);
-      const darkAt = v => d3.hsl(ramp(norm(v))).l < 0.5;
-      g.selectAll('path.iso').data(d3.contours().size([nC, nR]).thresholds(isoVals)(filled)).join('path').attr('class', 'iso')
-        .attr('d', proj).attr('fill', 'none').attr('stroke', c => darkAt(c.value) ? '#ffffff' : '#2a1036').attr('stroke-width', 1).attr('stroke-opacity', 0.7);
-      // 등고선 값 라벨: 각 선에서 가장 긴 고리의 가운데쯤 한 번
-      d3.contours().size([nC, nR]).thresholds(isoVals)(filled).forEach(c => {
-        const ring = d3.greatest(c.coordinates.flat(), r => r.length);
-        if (!ring || ring.length < 30) return;
-        const inside = ring.filter(([px, py]) => px > 3 && px < nC - 3 && py > 2 && py < nR - 2);
-        if (inside.length < 10) return;
-        const [px, py] = inside[Math.floor(inside.length * 0.5)];
-        const X = cx(px - 0.5), Y = cy(py - 0.5);
-        g.append('text').attr('x', X).attr('y', Y + 4).attr('text-anchor', 'middle').style('font-size', '11px').style('font-weight', 600)
-          .style('paint-order', 'stroke').attr('stroke', darkAt(c.value) ? '#1d0b2a' : '#ffffff').attr('stroke-width', 3)
-          .attr('fill', darkAt(c.value) ? '#ffffff' : '#2a1036').text(m5.fmt(c.value));
-      });
+      const bandG = g.append('g'), isoG = g.append('g'), labG = g.append('g');
+      // 지표가 바뀌면 격자 값을 보간하면서 매 프레임 등고선을 다시 계산한다 (path morph는 선이 쪼개지고 합쳐질 때 깨짐)
+      function render(valsT, loT, hiT, withLabels) {
+        const normT = v => Math.max(0, Math.min(1, (v - loT) / (hiT - loT)));
+        const filled = valsT.map(v => Number.isFinite(v) ? v : loT);
+        const th = d3.range(0, 1.0001, 0.025).map(t => loT + t * (hiT - loT));
+        bandG.selectAll('path.band').data(d3.contours().size([nC, nR]).thresholds(th)(filled)).join('path').attr('class', 'band')
+          .attr('d', proj).attr('fill', c => ramp(normT(c.value)));
+        const isoVals = d3.ticks(loT, hiT, 4).filter(v => v > loT && v < hiT);
+        const darkAt = v => d3.hsl(ramp(normT(v))).l < 0.5;
+        const iso = d3.contours().size([nC, nR]).thresholds(isoVals)(filled);
+        isoG.selectAll('path.iso').data(iso).join('path').attr('class', 'iso')
+          .attr('d', proj).attr('fill', 'none').attr('stroke', c => darkAt(c.value) ? '#ffffff' : '#2a1036').attr('stroke-width', 1).attr('stroke-opacity', 0.7);
+        // 등고선 값 라벨: 각 선에서 가장 긴 고리의 가운데쯤 한 번 (morph 중에는 숨김)
+        labG.selectAll('*').remove();
+        if (!withLabels) return;
+        iso.forEach(c => {
+          const ring = d3.greatest(c.coordinates.flat(), r => r.length);
+          if (!ring || ring.length < 30) return;
+          const inside = ring.filter(([px, py]) => px > 3 && px < nC - 3 && py > 2 && py < nR - 2);
+          if (inside.length < 10) return;
+          const [px, py] = inside[Math.floor(inside.length * 0.5)];
+          labG.append('text').attr('x', cx(px - 0.5)).attr('y', cy(py - 0.5) + 4).attr('text-anchor', 'middle').style('font-size', '11px').style('font-weight', 600)
+            .style('paint-order', 'stroke').attr('stroke', darkAt(c.value) ? '#1d0b2a' : '#ffffff').attr('stroke-width', 3)
+            .attr('fill', darkAt(c.value) ? '#ffffff' : '#2a1036').text(m5.fmt(c.value));
+        });
+      }
       // 라운드 경계 (2014–2024 기준 12팀) 안내선
       [12.5, 24.5].forEach((p, i) => {
         svg.append('line').attr('x1', M.l).attr('x2', W - M.r).attr('y1', y(p)).attr('y2', y(p)).attr('stroke', '#ffffff').attr('stroke-opacity', 0.55).attr('stroke-dasharray', '4 4');
@@ -2285,7 +2296,7 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
       svg.append('text').attr('class', 'axis-title').attr('transform', `translate(18,${(M.t + H - M.b) / 2}) rotate(-90)`).attr('text-anchor', 'middle').text('Overall draft pick (earliest at top)');
       // 선택한 선수 위치
       const pinG = svg.append('g').attr('pointer-events', 'none');
-      const P = new Map(pts.map(d => [d, { x: x(d.year), y: y(d.pick) }]));
+      let P = new Map(cur.pts.map(d => [d, { x: x(d.year), y: y(d.pick) }]));
       keyed.set('#s5-chart', () => {
         const d = state.pinned && P.has(state.pinned) ? state.pinned : null;
         pinG.selectAll('*').remove();
@@ -2295,15 +2306,14 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
         pinG.append('circle').attr('cx', q.x).attr('cy', q.y).attr('r', 7).attr('fill', 'none').attr('stroke', '#1d0b2a').attr('stroke-width', 1.5);
         pinG.append('text').attr('class', 'pin-label').attr('x', q.x > W - 200 ? q.x - 12 : q.x + 12).attr('text-anchor', q.x > W - 200 ? 'end' : 'start').attr('y', q.y + 4).text(d.name);
       });
-      registerMembers('s5', pts, d => d.per == null ? 'No NCAA season in the data' : d.pick > PMAX ? `Picked after No. ${PMAX}` : 'Not in this chart');
       // 호버: 그 칸의 평활 값 + 실제 그 자리에 뽑힌 선수
       const ch = svg.append('g').attr('pointer-events', 'none').attr('opacity', 0);
       const dot = ch.append('circle').attr('r', 5).attr('fill', 'none').attr('stroke', '#ffffff').attr('stroke-width', 2);
-      const byKey = new Map(pts.map(d => [`${d.year}-${d.pick}`, d]));
+      let byKey = new Map(cur.pts.map(d => [`${d.year}-${d.pick}`, d]));
       const probe = ev => {
         const [mx, my] = d3.pointer(ev);
         const yr = Math.round(x.invert(mx)), pk = Math.max(1, Math.min(PMAX, Math.round(y.invert(my))));
-        const v = vals[Math.round((pk - 1) / 0.5) * nC + Math.round((yr - years[0]) / 0.25)];
+        const v = cur.vals[Math.round((pk - 1) / 0.5) * nC + Math.round((yr - years[0]) / 0.25)];
         const who = byKey.get(`${yr}-${pk}`);
         ch.attr('opacity', 1); dot.attr('cx', x(yr)).attr('cy', y(pk));
         setHover(who || null);
@@ -2319,19 +2329,42 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
           if (NO_HOVER) { const prev = state.hover; const who = probe(ev); if (!who || who !== prev) return; }
           if (state.hover) { hideTip(); ch.attr('opacity', 0); togglePin(state.hover); }
         });
-      keyed.get('#s5-chart')();
-      // 범례 + 본문
-      d3.select('#s5-legend').html(`<span>${m5.fmt(lo)}</span><span style="width:180px;height:10px;border-radius:3px;display:inline-block;
-        background:linear-gradient(90deg, ${ramp(0)}, ${ramp(0.5)}, ${ramp(1)})"></span><span>${m5.fmt(hi)} final college ${m5.short}</span>
-        <span style="margin-left:12px">Thin lines join spots with the same smoothed value, like elevation lines on a map.</span>`);
-      const r1 = years.map(yr => ({ yr, v: d3.mean(pts.filter(d => d.year === yr && d.pick <= 12), d => d[m5.key]) })).filter(o => o.v != null);
-      const best = d3.greatest(r1, o => o.v), worst = d3.least(r1, o => o.v);
-      d3.select('#s5-lede').html(`Every drafted NCAA player sits at her draft year and pick, and the color shows how strong final college seasons were around that spot. ` +
-        `Read across a row to follow one draft slot through the years. The strongest first rounds by ${m5.short} came in <span class="stat">${best.yr}</span> ` +
-        `(average ${m5.fmt(best.v)}); the weakest in <span class="stat">${worst.yr}</span> (${m5.fmt(worst.v)}).`);
+      // 범례·본문·멤버십 등 격자 외의 모든 것 (지표가 바뀔 때마다)
+      function refresh() {
+        svg.attr('aria-label', `Gradient map of final college ${m5.short} by draft year and draft pick`);
+        P = new Map(cur.pts.map(d => [d, { x: x(d.year), y: y(d.pick) }]));
+        byKey = new Map(cur.pts.map(d => [`${d.year}-${d.pick}`, d]));
+        registerMembers('s5', cur.pts, d => d.per == null ? 'No NCAA season in the data' : d.pick > PMAX ? `Picked after No. ${PMAX}` : 'Not in this chart');
+        keyed.get('#s5-chart')();
+        d3.select('#s5-legend').html(`<span>${m5.fmt(cur.lo)}</span><span style="width:180px;height:10px;border-radius:3px;display:inline-block;
+          background:linear-gradient(90deg, ${ramp(0)}, ${ramp(0.5)}, ${ramp(1)})"></span><span>${m5.fmt(cur.hi)} final college ${m5.short}</span>
+          <span style="margin-left:12px">Thin lines join spots with the same smoothed value, like elevation lines on a map; each spot holds a single player, so the surface is a smoothed local average.</span>`);
+        const r1 = years.map(yr => ({ yr, v: d3.mean(cur.pts.filter(d => d.year === yr && d.pick <= 12), d => d[m5.key]) })).filter(o => o.v != null);
+        const best = d3.greatest(r1, o => o.v), worst = d3.least(r1, o => o.v);
+        d3.select('#s5-lede').html(`Every drafted NCAA player sits at her draft year and pick, and the color shows how strong final college seasons were around that spot. ` +
+          `Read across a row to follow one draft slot through the years. The strongest first rounds by ${m5.short} came in <span class="stat">${best.yr}</span> ` +
+          `(average ${m5.fmt(best.v)}); the weakest in <span class="stat">${worst.yr}</span> (${m5.fmt(worst.v)}).`);
+      }
+      morph = G2 => {
+        if (morphTimer) { morphTimer.stop(); morphTimer = null; }
+        const from = { vals: cur.vals, lo: cur.lo, hi: cur.hi };
+        cur = G2; refresh();
+        if (REDUCED) { render(cur.vals, cur.lo, cur.hi, true); return; }
+        morphTimer = d3.timer(el => {
+          const t = Math.min(1, el / DUR), e = EASE(t);
+          const valsT = from.vals.map((v, i) => {
+            const a = Number.isFinite(v) ? v : from.lo, b = Number.isFinite(cur.vals[i]) ? cur.vals[i] : cur.lo;
+            return a + (b - a) * e;
+          });
+          render(valsT, from.lo + (cur.lo - from.lo) * e, from.hi + (cur.hi - from.hi) * e, t === 1);
+          if (t === 1) { morphTimer.stop(); morphTimer = null; }
+        });
+      };
+      render(cur.vals, cur.lo, cur.hi, true);
+      refresh();
     }
     buildS5();
-    measureSelect('s5', 'College measure', COLLEGE_MEASURES, m5.key, m => { m5 = m; buildS5(); });
+    measureSelect('s5', 'College measure', COLLEGE_MEASURES, m5.key, m => { m5 = m; morph ? morph(gridFor(m)) : buildS5(); });
   }
 });
 </script>
