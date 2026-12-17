@@ -258,7 +258,7 @@
     .chart > svg { min-width: 640px; }
     #s0-chart > svg { min-width: 760px; }
     #s2-surface > svg, #s2-lines > svg, #s2-chart > svg, #s2c-chart > svg, #s5-chart > svg,
-    #s6-chart > svg, #s7-chart > svg { min-width: 0; }
+    #s6-chart > svg, #s7-chart > svg, #s8-chart > svg { min-width: 0; }
     /* 줄어든 viewBox 배율(0.43~0.49)을 글자 크기로 보정 */
     #s2-surface svg text, #s2-lines svg text, #s2-chart svg text, #s5-chart svg text { font-size: 24px !important; }
     #s2c-chart svg text { font-size: 24px !important; }
@@ -364,8 +364,16 @@
 <main class="wrap">
   <div class="part" id="part-1">
     <h2>The draft as a whole</h2>
-    <p>Where draftees come from, how long each slot lasts, and how strong each class was in college.</p>
+    <p>What each pick tends to become, where draftees come from, how long each slot lasts, and how strong each class was in college.</p>
   </div>
+  <section id="s8">
+    <h2>What can a team hope for at each pick?</h2>
+    <p class="lede" id="s8-lede"></p>
+    <div class="legend" id="s8-legend"></div>
+    <div class="chart" id="s8-chart" style="max-width:760px"></div>
+    <p class="note" id="s8-note" style="max-width:760px"></p>
+  </section>
+
   <section id="s0">
     <h2>Where draftees come from, and where they end up</h2>
     <p class="lede" id="s0-lede"></p>
@@ -1068,6 +1076,79 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
   // 대학 마지막 시즌 컨퍼런스 (큰 6개 밖은 Other D-I, 대학 기록 없으면 International)
   const confOf = d => !d.college ? 'International' : MAJOR6.includes(d.college_last && d.college_last.conf) ? d.college_last.conf : 'Other D-I';
 
+
+  // ===================== S8 outcome tiers by pick band =====================
+  // 픽 구간별 커리어 티어 구성비. 코호트는 s4와 같은 drafts ≤ last_draft (전원 5시즌 이상 경과).
+  {
+    const coh = people.filter(d => d.year <= value.last_draft);
+    const nn = v => { const f = +v; return Number.isFinite(f) ? f : 0; };
+    const T8 = [
+      { label: 'Star', sub: '20+ career Win Shares, or on pace', c: d3.interpolateMagma(0.18), tc: '#ffffff' },
+      { label: 'Solid career', sub: '10–20, or on pace', c: d3.interpolateMagma(0.42), tc: '#ffffff' },
+      { label: 'Held a job', sub: '5+ seasons, under 10 WS', c: d3.interpolateMagma(0.63), tc: '#ffffff' },
+      { label: 'Brief career', sub: 'played, under 5 seasons', c: d3.interpolateMagma(0.82), tc: '#1d0b2a' },
+      { label: 'Never played', sub: 'no WNBA games', c: 'var(--border)', tc: 'var(--text-secondary)' },
+    ];
+    // WS는 누적이라 현역은 불리하다. 모든 현역에게 보수적 projection을 적용:
+    // 시즌당 페이스를 (시즌+2)로 shrink해서 10시즌까지 연장. 짧은 커리어의 페이스 폭주를 막는다.
+    const REF8 = 10, K8 = 2;
+    const tierOf = d => {
+      const ws = nn(d.ws), yrs = nn(d.yrs);
+      if (!yrs) return 4;
+      const p = d.active ? ws + (ws / (yrs + K8)) * Math.max(0, REF8 - yrs) : ws;
+      if (p >= 20) return 0;
+      if (p >= 10) return 1;
+      if (ws >= 20) return 0;
+      if (ws >= 10) return 1;
+      if (yrs >= 5) return 2;
+      return 3;
+    };
+    const BANDS8 = [[1, 4], [5, 8], [9, 12], [13, 18], [19, 24], [25, 36]];
+    const rows = BANDS8.map(([lo, hi]) => {
+      const g = coh.filter(d => d.pick >= lo && d.pick <= hi);
+      return { lo, hi, n: g.length, cnt: T8.map((_, k) => g.filter(d => tierOf(d) === k).length) };
+    });
+    const top8 = coh.filter(d => d.pick <= 8);
+    const solidShare = d3.format('.0%')(top8.filter(d => tierOf(d) <= 1).length / top8.length);
+    const deepStar = d3.max(coh.filter(d => tierOf(d) === 0), d => d.pick);
+    const out12 = coh.filter(d => d.pick > 12);
+    const out12Solid = out12.filter(d => tierOf(d) <= 1).length;
+    const late = coh.filter(d => d.pick >= 19);
+    const neverLate = d3.format('.0%')(late.filter(d => !nn(d.yrs)).length / late.length);
+    d3.select('#s8-lede').html(`Every player picked in the top eight from ${d3.min(coh, d => d.year)} to ${value.last_draft} made a WNBA roster, and <span class="stat">${solidShare}</span> of them built at least a solid career — 10 or more career Win Shares, counting active players on pace for it. Hope thins out fast below that: no star-level career (20+ Win Shares) has come from deeper than pick <span class="stat">No. ${deepStar}</span>, only <span class="stat">${out12Solid} of the ${out12.length}</span> players picked outside the top 12 managed even a solid one, and <span class="stat">${neverLate}</span> of those picked 19th or later never played a league game.`);
+    d3.select('#s8-legend').html(T8.map(t =>
+      `<span><i style="width:12px;height:12px;border-radius:3px;display:inline-block;background:${t.c};border:1px solid var(--border)"></i>${t.label} <span style="opacity:.75">(${t.sub})</span></span>`).join(''));
+    d3.select('#s8-note').html(`Drafts ${d3.min(coh, d => d.year)}–${value.last_draft} only, so every player has had at least five possible WNBA seasons. Win Shares accumulate, so every player still active in 2026 is also credited with a conservative projection: her per-season pace, shrunk by two seasons so that short careers are not over-extrapolated, extended to a ten-season career (Teaira McCowan's 17.7 Win Shares through eight seasons project past 20, so she counts as a star). A projection can only move a player up, never down. International draftees are included.`);
+    const W = MOBILE ? 390 : 760, RH = 54, M = { t: 10, r: MOBILE ? 24 : 16, b: 46, l: MOBILE ? 96 : 130 };
+    const H = M.t + rows.length * RH + M.b;
+    const svg = d3.select('#s8-chart').append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
+      .attr('aria-label', 'Share of draftees reaching each career tier, by draft pick band');
+    const x = d3.scaleLinear().domain([0, 1]).range([M.l, W - M.r]);
+    svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - M.b})`)
+      .call(d3.axisBottom(x).tickValues([0, 0.25, 0.5, 0.75, 1]).tickFormat(d3.format('.0%')).tickSizeOuter(0));
+    svg.append('text').attr('class', 'axis-title').attr('x', (M.l + W - M.r) / 2).attr('y', H - 8).attr('text-anchor', 'middle').text('Share of draftees');
+    rows.forEach((r, i) => {
+      const y0 = M.t + i * RH, bh = 30, by = y0 + (RH - bh) / 2;
+      svg.append('text').attr('x', M.l - 10).attr('y', y0 + RH / 2 - 3).attr('text-anchor', 'end')
+        .style('font-size', MOBILE ? '12px' : '13.5px').style('font-weight', 650).style('fill', 'var(--text-primary)')
+        .text(`Picks ${r.lo}–${r.hi}`);
+      svg.append('text').attr('x', M.l - 10).attr('y', y0 + RH / 2 + 13).attr('text-anchor', 'end').attr('class', 'annot')
+        .text(`${r.n} players`);
+      let acc = 0;
+      r.cnt.forEach((c, k) => {
+        if (!c) return;
+        const p = c / r.n, x0 = x(acc), x1 = x(acc + p);
+        svg.append('rect').attr('x', x0).attr('y', by).attr('width', Math.max(0.5, x1 - x0 - 1)).attr('height', bh)
+          .attr('rx', 2).style('fill', T8[k].c)
+          .on('mousemove', ev => showTip(ev, `<b>${T8[k].label}</b> — ${T8[k].sub}<br>${c} of ${r.n} players picked ${r.lo}–${r.hi} (${d3.format('.0%')(p)})`))
+          .on('mouseleave', hideTip);
+        if (p >= 0.085) svg.append('text').attr('x', (x0 + x1) / 2).attr('y', by + bh / 2 + 4).attr('text-anchor', 'middle')
+          .attr('pointer-events', 'none').style('font-size', '12px').style('font-weight', 600).style('fill', T8[k].tc)
+          .text(d3.format('.0%')(p));
+        acc += p;
+      });
+    });
+  }
 
   // ===================== S0 pipeline sankey =====================
   // 컨퍼런스(또는 학교) → 라운드 → WNBA 커리어.
