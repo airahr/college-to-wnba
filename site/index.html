@@ -253,10 +253,16 @@
   .dock table.cmp { table-layout: fixed; }
   .dock table.cmp th:first-child, .dock table.cmp td:first-child { width: 46%; }
   @media (max-width: 700px) {
-    /* 폰: 차트는 최소 폭을 두고 옆으로 밀어서 보게 (글자가 너무 작아지지 않게) */
+    /* 폰: 밀도 높은 차트(Sankey, 산점도)만 옆으로 밀어서 보고, 집계 차트는 화면 폭에 맞춘다 */
     .chart { overflow-x: auto; -webkit-overflow-scrolling: touch; }
     .chart > svg { min-width: 640px; }
     #s0-chart > svg { min-width: 760px; }
+    #s2-surface > svg, #s2-lines > svg, #s2-chart > svg, #s2c-chart > svg, #s5-chart > svg,
+    #s6-chart > svg, #s7-chart > svg { min-width: 0; }
+    /* 줄어든 viewBox 배율(0.43~0.49)을 글자 크기로 보정 */
+    #s2-surface svg text, #s2-lines svg text, #s2-chart svg text, #s5-chart svg text { font-size: 24px !important; }
+    #s2c-chart svg text { font-size: 24px !important; }
+    #s2c-chart svg text.annot:not(.zl) { display: none; }
     .wrap { padding: 0 18px; }
     section h2 { font-size: 30px; }
     .controls { gap: 10px 14px; }
@@ -386,6 +392,7 @@
       <p class="lede" id="s2c-lede"></p>
       <div class="controls" id="s2c-ctl"></div>
       <div class="chart" id="s2c-chart" style="max-width:760px"></div>
+      <p class="note" id="s2c-note" style="max-width:760px"></p>
     </div>
   </section>
 
@@ -529,6 +536,7 @@ const emit = () => { listeners.forEach(f => f()); keyed.forEach(f => f()); };
 const setHover = d => { if (state.hover !== d) { state.hover = d; emit(); } };
 const togglePin = d => { state.pinned = d && state.pinned !== d ? d : null; emit(); };
 const NO_HOVER = window.matchMedia('(hover: none)').matches;   // 터치: 첫 탭 = 이름(hover 대체), 같은 점 두 번째 탭 = 선수 패널
+const MOBILE = window.matchMedia('(max-width: 700px)').matches; // 빌드 시점 고정: 모바일 전용 레이아웃 분기
 
 // ---------- tooltip ----------
 const tt = d3.select('#tt');
@@ -1483,7 +1491,7 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
     // Magma: 지각적으로 균일한 순차 팔레트. 진할수록(검보라) 리그에 많이 남음, 옅을수록(노랑) 적게 남음
     const ramp = t => d3.interpolateMagma(0.98 - 0.9 * t);
     const darkAt = v => d3.hsl(ramp(v)).l < 0.5;
-    const W = 720, H = 380, M = { t: 14, r: 20, b: 48, l: 60 };
+    const W = 720, H = 380, M = { t: 14, r: 20, b: MOBILE ? 84 : 48, l: 60 };
     const svg = d3.select('#s2-surface').append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
       .attr('aria-label', 'Gradient map of the share of draftees still in the WNBA, by draft pick and seasons played');
     const x = d3.scaleLinear().domain([0, sf.kmax]).range([M.l, W - M.r]);
@@ -1518,7 +1526,7 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
     svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - M.b})`).call(d3.axisBottom(x).ticks(sf.kmax).tickSizeOuter(0));
     svg.append('g').attr('class', 'axis').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).tickValues([1, 6, 12, 18, 24, 30, 36]).tickSizeOuter(0));
     svg.append('text').attr('class', 'axis-title').attr('x', (M.l + W - M.r) / 2).attr('y', H - 10).attr('text-anchor', 'middle').text('WNBA seasons played');
-    svg.append('text').attr('class', 'axis-title').attr('transform', `translate(18,${(M.t + H - M.b) / 2}) rotate(-90)`).attr('text-anchor', 'middle').text('Overall draft pick (earliest at top)');
+    svg.append('text').attr('class', 'axis-title').attr('transform', `translate(18,${(M.t + H - M.b) / 2}) rotate(-90)`).attr('text-anchor', 'middle').text(MOBILE ? 'Draft pick (1 = top)' : 'Overall draft pick (earliest at top)');
     // 호버: 십자선 + 값
     const ch = svg.append('g').attr('pointer-events', 'none').attr('opacity', 0);
     // 어두운 칸과 밝은 칸 모두에서 보이도록 어두운 선 위에 흰 점선을 겹침
@@ -1567,7 +1575,7 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
       const keep = p.s.map((v, k) => [k, v]).filter(([k]) => (p.at_risk[k] ?? 0) >= 4 || k === 0);
       return { ...p, pts: keep };
     });
-    const W = 820, H = 440, M = { t: 18, r: 90, b: 52, l: 64 };
+    const W = 820, H = 440, M = { t: 18, r: 90, b: MOBILE ? 88 : 52, l: MOBILE ? 88 : 64 };
     const maxK = d3.max(series, p => p.pts.at(-1)[0]);
     const svg = d3.select('#s2-lines').append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
       .attr('aria-label', 'Share of draftees still in the WNBA by seasons played, one line per draft pick');
@@ -1577,7 +1585,7 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
     svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - M.b})`).call(d3.axisBottom(x).ticks(maxK).tickSizeOuter(0));
     svg.append('g').attr('class', 'axis').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(pct).tickSizeOuter(0));
     svg.append('text').attr('class', 'axis-title').attr('x', (M.l + W - M.r) / 2).attr('y', H - 10).attr('text-anchor', 'middle').text('WNBA seasons played');
-    svg.append('text').attr('class', 'axis-title').attr('transform', `translate(18,${(M.t + H - M.b) / 2}) rotate(-90)`).attr('text-anchor', 'middle').text('Share of draftees who played at least this many');
+    svg.append('text').attr('class', 'axis-title').attr('transform', `translate(18,${(M.t + H - M.b) / 2}) rotate(-90)`).attr('text-anchor', 'middle').text(MOBILE ? 'Share still playing' : 'Share of draftees who played at least this many');
     const line = d3.line().x(d => x(d[0])).y(d => y(d[1])).curve(d3.curveMonotoneX);
     const paths = svg.append('g').selectAll('path').data(series.slice().sort((a, b) => b.pick - a.pick)).join('path')
       .attr('fill', 'none').attr('stroke', p => col(p.pick)).attr('stroke-width', 1.6).attr('stroke-opacity', 0.85).attr('d', p => line(p.pts));
@@ -1618,13 +1626,13 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
     // 픽 하나하나 × 시즌 수 히트맵. 칸 = 그 시즌 수 이상 뛴 비율 (Kaplan–Meier, 픽당 약 13명이라 평활 없음)
     const K = grid[0].cells.length;
     const rows = byPick.map(p => ({ ...p, cells: d3.range(1, K + 1).map(k => ({ k, v: k < p.s.length ? p.s[k] : null, at_risk: p.at_risk[k] ?? 0 })) }));
-    const W = 820, cellH = 15, M = { t: 46, r: 12, b: 16, l: 118 };
+    const W = 820, cellH = 15, M = { t: MOBILE ? 64 : 46, r: 12, b: 16, l: 118 };
     const H = M.t + rows.length * cellH + M.b;
     const svg = d3.select('#s2-chart').append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
       .attr('aria-label', 'Heatmap of the share of draftees who played at least N WNBA seasons, for every draft pick');
     const x = d3.scaleBand().domain(d3.range(1, K + 1)).range([M.l, W - M.r]).paddingInner(0.06);
     const y = d3.scaleBand().domain(rows.map(r => r.pick)).range([M.t, H - M.b]).paddingInner(0.1);
-    svg.append('text').attr('class', 'axis-title').attr('x', (M.l + W - M.r) / 2).attr('y', 14).attr('text-anchor', 'middle')
+    svg.append('text').attr('class', 'axis-title').attr('x', (M.l + W - M.r) / 2).attr('y', MOBILE ? 24 : 14).attr('text-anchor', 'middle')
       .text('Played at least this many WNBA seasons');
     svg.append('g').selectAll('text').data(d3.range(1, K + 1)).join('text').attr('class', 'annot')
       .attr('x', k => x(k) + x.bandwidth() / 2).attr('y', M.t - 10).attr('text-anchor', 'middle').text(k => k);
@@ -1635,7 +1643,7 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
       const rs = rows.filter(r => r.pick >= p0 && r.pick <= p1); if (!rs.length) return;
       const y0 = y(rs[0].pick), y1 = y(rs.at(-1).pick) + y.bandwidth();
       svg.append('line').attr('x1', 14).attr('x2', 14).attr('y1', y0 + 2).attr('y2', y1 - 2).attr('stroke', 'var(--text-secondary)');
-      svg.append('text').attr('class', 'annot').attr('transform', `translate(8,${(y0 + y1) / 2}) rotate(-90)`).attr('text-anchor', 'middle').text(lab);
+      svg.append('text').attr('class', 'annot').attr('transform', `translate(${MOBILE ? 14 : 8},${(y0 + y1) / 2}) rotate(-90)`).attr('text-anchor', 'middle').text(lab);
     });
     const lowN = c => c.at_risk < 4;          // 그 시점까지 남은 선수가 너무 적으면 옅게
     const cells = rows.flatMap(r => r.cells.map(c => ({ ...c, r })));
@@ -1802,7 +1810,7 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
         st.change = z ? st.my - st.mx : st.rate ? st.my - st.mx : st.my / st.mx - 1;
       });
       const order = STATS;      // 순서 고정: 모드를 바꿔도 줄은 그대로, 점·화살표만 움직임
-      const chg = st => z ? `${fmtSigned(st.change)}σ` : st.rate ? `${fmtSigned(st.change * 100)} pts`
+      const chg = st => z ? `${fmtSigned(st.change)}σ` : st.rate ? `${fmtSigned(st.change * 100)} pp`
         : `${st.change >= 0 ? '+' : '−'}${d3.format('.0%')(Math.abs(st.change))}`;
       const fmtV = (st, v) => z ? `${fmtSigned(v)}σ` : st.rate ? d3.format('.1%')(v) : d3.format('.1f')(v);
       const worst = z ? STATS.slice().sort((p, q) => p.change - q.change)[0] : null;
@@ -1812,12 +1820,15 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
           `The edge shrinks most in <span class="stat">${worst.name.toLowerCase()}</span> (${chg(worst)}).`
         : `For the <span class="stat">${both.length}</span> draftees who played real minutes as rookies (at least ${MIN_G} games and ${MIN_MPG} minutes a game), ` +
           `each row compares her final college season (top strip) with her first WNBA season (bottom strip). Counting stats are per 40 minutes, so less playing time does not explain the drop. ` +
-          `Shooting percentages are adjusted for attempts: a player who went 6 for 10 is pulled toward the league average far more than one who went 120 for 200.`);
+          `Shooting percentages are adjusted for attempts: a player who went 6 for 10 is pulled toward the league average far more than one who went 120 for 200. ` +
+          `Changes in shooting are in percentage points (pp).`);
       d3.select('#s6-legend').html(`<span><span class="swatch" style="background:var(--text-secondary);opacity:.45"></span>Final college season</span>` +
         `<span><span class="swatch" style="background:var(--series-2)"></span>WNBA rookie season</span><span><span class="line"></span>Median, college → rookie</span>` +
         (z ? `<span><span class="line" style="background:none;border-top:2px dashed var(--text-secondary)"></span>League average (0σ)</span>` : ''));
 
-      const W = 760, rowH = 96, M = { t: 6, r: 150, b: 10, l: 120 };
+      // 모바일: 제목·값을 스트립 위 한 줄로 올리고 스트립이 전체 폭을 쓴다
+      const W = MOBILE ? 390 : 760, rowH = MOBILE ? 168 : 96,
+        M = MOBILE ? { t: 6, r: 12, b: 10, l: 12 } : { t: 6, r: 150, b: 10, l: 120 };
       const H = M.t + order.length * rowH + M.b;
       const T = () => d3.transition().duration(first ? 0 : DUR).ease(EASE);
       // 처음 한 번만 만들고, 모드를 바꾸면 같은 요소를 옮김 (점·축·중앙값·화살표가 이어서 움직이도록)
@@ -1834,12 +1845,12 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
       // σ 모드는 모든 줄이 같은 축
       const zAll = z ? (() => { const v = order.flatMap(st => st.pts.flatMap(p => [p.x, p.y])).sort(d3.ascending);
         return [Math.min(-2, d3.quantile(v, 0.01)), Math.max(3, d3.quantile(v, 0.99))]; })() : null;
-      const yC = 24, yR = 58, band = 22;
+      const yC = MOBILE ? 78 : 24, yR = MOBILE ? 112 : 58, band = 22;
       const rows = svg.selectAll('g.s6row').data(order, st => st.key).join(enter => {
         const g = enter.append('g').attr('class', 's6row').attr('transform', (st, i) => `translate(0,${M.t + i * rowH})`);
         g.append('line').attr('class', 'sep').attr('x1', 0).attr('x2', W).attr('y1', -2).attr('y2', -2).attr('stroke', 'var(--border)');
-        g.append('text').attr('class', 'nm').attr('x', 0).attr('y', 30).style('font-weight', 750).style('font-size', '17px').style('fill', 'var(--text-primary)');
-        g.append('text').attr('class', 'annot sub2').attr('x', 0).attr('y', 48);
+        g.append('text').attr('class', 'nm').attr('x', 0).attr('y', MOBILE ? 22 : 30).style('font-weight', 750).style('font-size', '17px').style('fill', 'var(--text-primary)');
+        g.append('text').attr('class', 'annot sub2').attr('x', 0).attr('y', MOBILE ? 40 : 48);
         g.append('line').attr('class', 'zero').attr('y1', yC - band / 2 - 4).attr('y2', yR + band / 2 + 4)
           .attr('stroke', 'var(--text-secondary)').attr('stroke-dasharray', '3 3').style('opacity', 0);
         g.append('g').attr('class', 'axis').attr('transform', `translate(0,${yR + band / 2 + 4})`);
@@ -1847,10 +1858,10 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
         g.append('line').attr('class', 'm1').attr('y1', yC - band / 2 - 2).attr('y2', yC + band / 2 + 2).attr('stroke', 'var(--text-primary)').attr('stroke-width', 2.5);
         g.append('line').attr('class', 'm2').attr('y1', yR - band / 2 - 2).attr('y2', yR + band / 2 + 2).attr('stroke', 'var(--text-primary)').attr('stroke-width', 2.5);
         g.append('path').attr('class', 'arr').attr('stroke', 'var(--text-primary)').attr('stroke-width', 1.5).attr('fill', 'none').attr('marker-end', 'url(#s6arrow)');
-        g.append('text').attr('class', 'v1').attr('x', W - M.r + 14).attr('y', yC + 6).style('font-size', '13px').style('fill', 'var(--text-secondary)');
-        g.append('text').attr('class', 'v2').attr('x', W - M.r + 14).attr('y', yR + 2).style('font-size', '20px').style('font-weight', 750).style('fill', 'var(--text-primary)');
+        g.append('text').attr('class', 'v1').attr('x', MOBILE ? W : W - M.r + 14).attr('y', MOBILE ? 22 : yC + 6).attr('text-anchor', MOBILE ? 'end' : null).style('font-size', '13px').style('fill', 'var(--text-secondary)');
+        g.append('text').attr('class', 'v2').attr('x', MOBILE ? W : W - M.r + 14).attr('y', MOBILE ? 48 : yR + 2).attr('text-anchor', MOBILE ? 'end' : null).style('font-size', '20px').style('font-weight', 750).style('fill', 'var(--text-primary)');
         g.append('g').attr('class', 'focus').attr('pointer-events', 'none');
-        g.append('rect').attr('class', 'hit').attr('x', M.l).attr('y', 8).attr('width', W - M.l - M.r).attr('height', yR + band / 2 - 4).attr('fill', 'transparent');
+        g.append('rect').attr('class', 'hit').attr('x', M.l).attr('y', MOBILE ? yC - band / 2 - 8 : 8).attr('width', W - M.l - M.r).attr('height', MOBILE ? (yR - yC) + band + 12 : yR + band / 2 - 4).attr('fill', 'transparent');
         return g;
       });
       rows.transition(T()).attr('transform', (st, i) => `translate(0,${M.t + i * rowH})`);
@@ -2060,25 +2071,32 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
         const a = sum[0], b = sum[2], m = a.m - b.m, se = Math.hypot(a.se, b.se);
         return [...sum, { t: DIFF, n: a.n + b.n, m, se, lo: m - 1.96 * se, hi: m + 1.96 * se }];
       };
-      const W = 860, RH = 46, M = { t: 58, b: 52, l: 190, gap: 50, r: 20 }, GAP = 18, H = M.t + ROWS.length * RH + GAP + M.b;
-      const PW = (W - M.l - M.r - M.gap) / 2;
+      // 모바일: 두 패널을 좌우가 아니라 위아래로 쌓는다
+      const W = MOBILE ? 390 : 860, RH = 46,
+        M = MOBILE ? { t: 58, b: 46, l: 132, gap: 0, r: 14 } : { t: 58, b: 52, l: 190, gap: 50, r: 20 }, GAP = 18;
+      const PH = M.t + ROWS.length * RH + GAP + M.b;
+      const H = MOBILE ? PH * 2 : PH;
+      const PW = MOBILE ? W - M.l - M.r : (W - M.l - M.r - M.gap) / 2;
+      const py = k => MOBILE ? k * PH : 0;
       const svg = d3.select('#s7-chart').append('svg').attr('data-anim', '').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
         .attr('aria-label', 'Rookie minutes and career value compared with the typical player at the same draft pick, by drafting team strength');
       const yOf = i => M.t + i * RH + RH / 2 + (i >= TIERS.length ? GAP : 0);
-      // 줄 이름
-      // 차이 줄 위 구분선
-      svg.append('line').attr('x1', 20).attr('x2', W - M.r).attr('y1', M.t + TIERS.length * RH + GAP / 2).attr('y2', M.t + TIERS.length * RH + GAP / 2)
-        .attr('stroke', 'var(--border, rgba(127,127,127,.35))').attr('stroke-width', 1);
-      const lab = svg.append('g').selectAll('g').data(ROWS).join('g').attr('transform', (t, i) => `translate(${M.l - 16},${yOf(i)})`);
-      lab.append('text').attr('text-anchor', 'end').attr('dy', '0.35em').style('font-size', '14px').style('font-weight', 650).style('fill', 'var(--text-primary)').text(t => t.name);
+      // 차이 줄 위 구분선 + 줄 이름 (모바일은 패널마다 반복)
+      (MOBILE ? [0, 1] : [0]).forEach(k => {
+        svg.append('line').attr('x1', 20).attr('x2', W - M.r)
+          .attr('y1', py(k) + M.t + TIERS.length * RH + GAP / 2).attr('y2', py(k) + M.t + TIERS.length * RH + GAP / 2)
+          .attr('stroke', 'var(--border, rgba(127,127,127,.35))').attr('stroke-width', 1);
+        const lab = svg.append('g').selectAll('g').data(ROWS).join('g').attr('transform', (t, i) => `translate(${M.l - 16},${py(k) + yOf(i)})`);
+        lab.append('text').attr('text-anchor', 'end').attr('dy', '0.35em').style('font-size', MOBILE ? '11.5px' : '14px').style('font-weight', 650).style('fill', 'var(--text-primary)').text(t => t.name);
+      });
       const panels = [0, 1].map(k => {
-        const x0 = M.l + k * (PW + M.gap), g = svg.append('g');
-        g.append('text').attr('class', 'ptitle').attr('x', x0).attr('y', 18).style('font-size', '14px').style('font-weight', 700).style('fill', 'var(--text-primary)');
-        g.append('text').attr('class', 'psub annot').attr('x', x0).attr('y', 36);
-        g.append('g').attr('class', 'grid').attr('transform', `translate(0,${H - M.b})`);
-        g.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - M.b})`);
-        g.append('line').attr('class', 'zero').attr('y1', M.t - 6).attr('y2', H - M.b).attr('stroke', 'var(--text-secondary)').attr('stroke-dasharray', '4 4');
-        const rows = g.selectAll('g.row').data(ROWS).join('g').attr('class', 'row').attr('transform', (t, i) => `translate(0,${yOf(i)})`);
+        const x0 = MOBILE ? M.l : M.l + k * (PW + M.gap), g = svg.append('g');
+        g.append('text').attr('class', 'ptitle').attr('x', MOBILE ? 20 : x0).attr('y', py(k) + 18).style('font-size', '14px').style('font-weight', 700).style('fill', 'var(--text-primary)');
+        g.append('text').attr('class', 'psub annot').attr('x', MOBILE ? 20 : x0).attr('y', py(k) + 36);
+        g.append('g').attr('class', 'grid').attr('transform', `translate(0,${py(k) + PH - M.b})`);
+        g.append('g').attr('class', 'axis').attr('transform', `translate(0,${py(k) + PH - M.b})`);
+        g.append('line').attr('class', 'zero').attr('y1', py(k) + M.t - 6).attr('y2', py(k) + PH - M.b).attr('stroke', 'var(--text-secondary)').attr('stroke-dasharray', '4 4');
+        const rows = g.selectAll('g.row').data(ROWS).join('g').attr('class', 'row').attr('transform', (t, i) => `translate(0,${py(k) + yOf(i)})`);
         rows.append('line').attr('class', 'ci').attr('stroke', 'var(--text-secondary)').attr('stroke-width', 2).attr('stroke-linecap', 'round');
         rows.append('circle').attr('r', 6.5).attr('fill', t => t.diff ? 'var(--surface-1)' : 'var(--series-1)').attr('stroke-width', 2)
           .attr('stroke', t => t.diff ? 'var(--text-primary)' : 'var(--surface-1)').attr('class', t => t.diff ? 'diffdot' : null);
@@ -2091,7 +2109,7 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
         const x = d3.scaleLinear().domain([-ext, ext]).range([p.x0, p.x0 + PW]).nice();
         const T = () => d3.transition().duration(first ? 0 : DUR).ease(EASE);
         p.g.select('.ptitle').text(title); p.g.select('.psub').text(sub);
-        p.g.select('g.grid').transition(T()).call(d3.axisBottom(x).ticks(5).tickSize(-(H - M.t - M.b)).tickFormat(''));
+        p.g.select('g.grid').transition(T()).call(d3.axisBottom(x).ticks(5).tickSize(-(PH - M.t - M.b)).tickFormat(''));
         p.g.select('g.axis').transition(T()).call(d3.axisBottom(x).ticks(5).tickFormat(fmt).tickSizeOuter(0));
         p.g.select('line.zero').transition(T()).attr('x1', x(0)).attr('x2', x(0));
         p.rows.data(sum.map(o => o), (o, i) => ROWS[i].key);
@@ -2164,7 +2182,7 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
         const m = d3.mean(r), se = d3.deviation(r) / Math.sqrt(r.length);
         return { c, n: r.length, m, lo: m - 1.96 * se, hi: m + 1.96 * se };
       }).filter(o => o.n >= 5).sort((p, q) => q.m - p.m);
-      const W = 760, RH = 34, M = { t: 34, r: 30, b: 40, l: 170 }, H = M.t + rows.length * RH + M.b;
+      const W = 760, RH = 34, M = { t: 34, r: 30, b: MOBILE ? 76 : 40, l: MOBILE ? 195 : 170 }, H = M.t + rows.length * RH + M.b;
       // 처음 한 번만 만들고, 측정값을 바꾸면 줄 순서·점·구간·축이 이어서 움직임
       const first = !s2cSvg;
       const T = () => d3.transition().duration(first ? 0 : DUR).ease(EASE);
@@ -2182,8 +2200,8 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
       const ext = d3.max(rows, o => Math.max(Math.abs(o.lo), Math.abs(o.hi))) * 1.08;
       const x = d3.scaleLinear().domain([-ext, ext]).range([M.l, W - M.r]).nice();
       const y = (i) => M.t + i * RH + RH / 2;
-      svg.select('g.grid').transition(T()).call(d3.axisBottom(x).ticks(6).tickSize(-(H - M.t - M.b)).tickFormat(''));
-      svg.select('g.axis').transition(T()).call(d3.axisBottom(x).ticks(6).tickFormat(mo.fmt).tickSizeOuter(0));
+      svg.select('g.grid').transition(T()).call(d3.axisBottom(x).ticks(MOBILE ? 4 : 6).tickSize(-(H - M.t - M.b)).tickFormat(''));
+      svg.select('g.axis').transition(T()).call(d3.axisBottom(x).ticks(MOBILE ? 4 : 6).tickFormat(mo.fmt).tickSizeOuter(0));
       svg.select('line.zero').transition(T()).attr('x1', x(0)).attr('x2', x(0));
       svg.select('text.zl').transition(T()).attr('x', x(0));
       svg.select('text.axis-title').text(`${mo.label} minus the typical for her pick`);
@@ -2208,9 +2226,9 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
       d3.select('#s2c-lede').html(`Draft slot explains most of a career, so this compares each player with others taken at the same pick. ` +
         `Each dot is a conference's average gap, drafts ${d3.min(pool, d => d.year)} to ${value.last_draft}, with a 95% interval. ` +
         `<span class="stat">${top.c}</span> players beat their slot by ${mo.fmt(top.m)} ${mo.unit} on average; <span class="stat">${bot.c}</span> came in at ${mo.fmt(bot.m)}. ` +
-        `Groups are small, so intervals that cross the dashed line are not clear differences. ` +
-        `Even the ACC's edge, whose interval clears the line for career Win Shares, is best read as a hint, not proof: ` +
-        `it is the largest of eight groups (a label-shuffling test puts p&nbsp;≈&nbsp;0.26), it halves without its two biggest careers, ` +
+        `Groups are small, so intervals that cross the dashed line are not clear differences.`);
+      d3.select('#s2c-note').html(`The one interval that clears the line — the ACC's, under career Win Shares — is best read as a hint, not proof: ` +
+        `it is the largest of eight groups (a label-shuffling test puts p ≈ 0.26), it halves without its two biggest careers, ` +
         `and it does not hold up when careers are measured in seasons played.`);
     }
     build();
@@ -2243,7 +2261,7 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
       let cur = gridFor(m5);
       if (cur.pts.length < 20) return;
       const host = d3.select('#s5-chart').html('');
-      const W = 820, H = 440, M = { t: 14, r: 24, b: 48, l: 60 };
+      const W = 820, H = 440, M = { t: 14, r: 24, b: MOBILE ? 84 : 48, l: 60 };
       const svg = host.append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img');
       const x = d3.scaleLinear().domain([years[0], years.at(-1)]).range([M.l, W - M.r]);
       const y = d3.scaleLinear().domain([1, PMAX]).range([M.t, H - M.b]);
@@ -2284,7 +2302,7 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
         svg.append('text').attr('class', 'pin-label').style('font-size', '11px').style('font-weight', 500)
           .attr('x', W - M.r - 6).attr('y', y(p) - 5).attr('text-anchor', 'end').text(i ? 'Round 3 ↓' : 'Round 2 ↓');
       });
-      svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - M.b})`).call(d3.axisBottom(x).tickValues(years).tickFormat(d3.format('d')).tickSizeOuter(0));
+      svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - M.b})`).call(d3.axisBottom(x).tickValues(MOBILE ? years.filter(y => (y - years[0]) % 3 === 0) : years).tickFormat(d3.format('d')).tickSizeOuter(0));
       svg.append('g').attr('class', 'axis').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).tickValues([1, 6, 12, 18, 24, 30, 36]).tickSizeOuter(0));
       svg.append('text').attr('class', 'axis-title').attr('x', (M.l + W - M.r) / 2).attr('y', H - 10).attr('text-anchor', 'middle').text('Draft year');
       svg.append('text').attr('class', 'axis-title').attr('transform', `translate(18,${(M.t + H - M.b) / 2}) rotate(-90)`).attr('text-anchor', 'middle').text('Overall draft pick (earliest at top)');
