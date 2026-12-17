@@ -455,11 +455,10 @@
     <p class="note" id="s7-note"></p>
   </section>
 
-
-
-
-
-
+  <div class="part" id="coda">
+    <h2>The short version</h2>
+    <p>The slot buys the chance: the first dozen picks get years of runway, while most third-rounders never play a game. But the slot is not the whole story. College production still separates players taken at the same spot, and it keeps mattering once she is on the floor, while the conference she came from and the team that drafts her change little. Every number shrinks on first contact with the league. The draft prices talent well on average — and still left a Chelsea Gray on the board at pick 11.</p>
+  </div>
 
   <details class="method">
     <summary>How this was built</summary>
@@ -2241,7 +2240,8 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
         vals.push(den > 0.05 ? num / den : NaN);
       }));
       const fin = vals.filter(Number.isFinite).sort(d3.ascending);
-      return { pts, vals, lo: d3.quantile(fin, 0.02), hi: d3.quantile(fin, 0.98) };
+      const lo = d3.quantile(fin, 0.02), hi = d3.quantile(fin, 0.98);
+      return { pts, vals, lo, hi, nv: vals.map(v => Number.isFinite(v) ? Math.max(0, Math.min(1, (v - lo) / (hi - lo))) : NaN) };
     }
     let morph = null, morphTimer = null;
     function buildS5() {
@@ -2258,22 +2258,20 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
       const g = svg.append('g').attr('clip-path', 'url(#s5clip)');
       g.append('rect').attr('x', M.l).attr('y', M.t).attr('width', W - M.l - M.r).attr('height', H - M.t - M.b).attr('fill', ramp(0));
       const bandG = g.append('g'), isoG = g.append('g'), labG = g.append('g');
-      // 지표가 바뀌면 격자 값을 보간하면서 매 프레임 등고선을 다시 계산한다 (path morph는 선이 쪼개지고 합쳐질 때 깨짐)
-      function render(valsT, loT, hiT, withLabels) {
-        const normT = v => Math.max(0, Math.min(1, (v - loT) / (hiT - loT)));
-        const filled = valsT.map(v => Number.isFinite(v) ? v : loT);
-        const th = d3.range(0, 1.0001, 0.025).map(t => loT + t * (hiT - loT));
-        bandG.selectAll('path.band').data(d3.contours().size([nC, nR]).thresholds(th)(filled)).join('path').attr('class', 'band')
-          .attr('d', proj).attr('fill', c => ramp(normT(c.value)));
-        const isoVals = d3.ticks(loT, hiT, 4).filter(v => v > loT && v < hiT);
-        const darkAt = v => d3.hsl(ramp(normT(v))).l < 0.5;
-        const iso = d3.contours().size([nC, nR]).thresholds(isoVals)(filled);
+      // 지표가 바뀌면 각 지표를 자기 2–98% 범위로 정규화한 0–1 격자를 보간하면서 매 프레임 등고선을 다시 계산한다.
+      // 원시 값 공간에서 보간하면 범위가 10배쯤 넓은 지표가 색 결정을 지배해서, 거의 안 움직이다 끝에서 확 바뀐다.
+      function render(nvT, isoFr, withLabels) {
+        const filled = nvT.map(v => Number.isFinite(v) ? v : 0);
+        bandG.selectAll('path.band').data(d3.contours().size([nC, nR]).thresholds(d3.range(0, 1.0001, 0.025))(filled)).join('path').attr('class', 'band')
+          .attr('d', proj).attr('fill', c => ramp(c.value));
+        const darkAt = f => d3.hsl(ramp(f)).l < 0.5;
+        const iso = d3.contours().size([nC, nR]).thresholds(isoFr.map(o => o.f))(filled);
         isoG.selectAll('path.iso').data(iso).join('path').attr('class', 'iso')
           .attr('d', proj).attr('fill', 'none').attr('stroke', c => darkAt(c.value) ? '#ffffff' : '#2a1036').attr('stroke-width', 1).attr('stroke-opacity', 0.7);
         // 등고선 값 라벨: 각 선에서 가장 긴 고리의 가운데쯤 한 번 (morph 중에는 숨김)
         labG.selectAll('*').remove();
         if (!withLabels) return;
-        iso.forEach(c => {
+        iso.forEach((c, k) => {
           const ring = d3.greatest(c.coordinates.flat(), r => r.length);
           if (!ring || ring.length < 30) return;
           const inside = ring.filter(([px, py]) => px > 3 && px < nC - 3 && py > 2 && py < nR - 2);
@@ -2281,9 +2279,10 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
           const [px, py] = inside[Math.floor(inside.length * 0.5)];
           labG.append('text').attr('x', cx(px - 0.5)).attr('y', cy(py - 0.5) + 4).attr('text-anchor', 'middle').style('font-size', '11px').style('font-weight', 600)
             .style('paint-order', 'stroke').attr('stroke', darkAt(c.value) ? '#1d0b2a' : '#ffffff').attr('stroke-width', 3)
-            .attr('fill', darkAt(c.value) ? '#ffffff' : '#2a1036').text(m5.fmt(c.value));
+            .attr('fill', darkAt(c.value) ? '#ffffff' : '#2a1036').text(m5.fmt(isoFr[k].v));
         });
       }
+      const isoOf = G => d3.ticks(G.lo, G.hi, 4).filter(v => v > G.lo && v < G.hi).map(v => ({ f: (v - G.lo) / (G.hi - G.lo), v }));
       // 라운드 경계 (2014–2024 기준 12팀) 안내선
       [12.5, 24.5].forEach((p, i) => {
         svg.append('line').attr('x1', M.l).attr('x2', W - M.r).attr('y1', y(p)).attr('y2', y(p)).attr('stroke', '#ffffff').attr('stroke-opacity', 0.55).attr('stroke-dasharray', '4 4');
@@ -2347,20 +2346,24 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
       }
       morph = G2 => {
         if (morphTimer) { morphTimer.stop(); morphTimer = null; }
-        const from = { vals: cur.vals, lo: cur.lo, hi: cur.hi };
+        const from = cur, f0 = isoOf(from), f1 = isoOf(G2);
         cur = G2; refresh();
-        if (REDUCED) { render(cur.vals, cur.lo, cur.hi, true); return; }
+        if (REDUCED) { render(cur.nv, f1, true); return; }
+        const n = Math.max(f0.length, f1.length);
+        const pad = a => d3.range(n).map(i => a[Math.min(i, a.length - 1)] || a[0]);
+        const p0 = pad(f0), p1 = pad(f1);
         morphTimer = d3.timer(el => {
           const t = Math.min(1, el / DUR), e = EASE(t);
-          const valsT = from.vals.map((v, i) => {
-            const a = Number.isFinite(v) ? v : from.lo, b = Number.isFinite(cur.vals[i]) ? cur.vals[i] : cur.lo;
+          const nvT = from.nv.map((v, i) => {
+            const a = Number.isFinite(v) ? v : 0, b = Number.isFinite(cur.nv[i]) ? cur.nv[i] : 0;
             return a + (b - a) * e;
           });
-          render(valsT, from.lo + (cur.lo - from.lo) * e, from.hi + (cur.hi - from.hi) * e, t === 1);
+          const isoT = t === 1 || !n ? f1 : d3.range(n).map(i => ({ f: p0[i].f + (p1[i].f - p0[i].f) * e, v: p1[i].v }));
+          render(nvT, isoT, t === 1);
           if (t === 1) { morphTimer.stop(); morphTimer = null; }
         });
       };
-      render(cur.vals, cur.lo, cur.hi, true);
+      render(cur.nv, isoOf(cur), true);
       refresh();
     }
     buildS5();
