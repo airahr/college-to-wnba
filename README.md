@@ -8,21 +8,25 @@ Built for the Big Ten Academic Alliance (BTAA) Data Visualization Championship, 
 
 ## What's inside
 
-The page has two parts.
+The page opens with three headline numbers and then runs in three chapters.
 
-**The draft as a whole**
+**1. Getting drafted**
 
-- *Where draftees come from, and where they end up*: conference and school to career length, with drill-down and filters
-- *Your draft slot buys your chance*: how long careers last by pick (2003–2026), and how conference changes the odds at the same pick
+- *Where draftees come from, and where they end up*: conference and school to draft round to career length, with drill-down and filters
+- *Did earlier picks have better college production?*
 - *Draft classes, year by year*: where each class sits in college production
 
-**Player by player**
+**2. Making the league**
 
-- *Did earlier picks have better college production?*
+- *What can a team hope for at each pick?*: the mix of career outcomes in each band of picks
+- *Your draft slot buys your chance*: how long careers last by pick (2003–2026), and how conference changes the odds at the same pick
+- *Weak team or strong team?*: whether the drafting team's strength changes a rookie's minutes or career
+
+**3. Playing as a pro**
+
 - *Once on the floor, college production carries over*: college efficiency vs. WNBA value, compared by age and by height for position
 - *How much do college numbers shrink in year one?*
 - *Steals and busts*: career value against what each pick usually produces, undrafted players included
-- *Weak team or strong team?*: whether the drafting team's strength changes a rookie's minutes or career
 
 Click any player to open her profile in the side panel. Most charts have player or school search.
 

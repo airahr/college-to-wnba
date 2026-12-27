@@ -15,6 +15,14 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable.css">
+<script>
+  // 스크롤 리빌 켜기: IntersectionObserver가 있고 "움직임 줄이기"가 꺼져 있을 때만.
+  // 아래 본 스크립트가 4초 안에 준비되지 않으면 도로 꺼서, 내용이 숨은 채로 남는 일이 없게 한다.
+  if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.documentElement.classList.add('rv-on');
+    setTimeout(function () { if (!window.__rv) document.documentElement.classList.remove('rv-on'); }, 4000);
+  }
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-sankey@0.12.3/dist/d3-sankey.min.js"></script>
 <style>
@@ -74,12 +82,25 @@
   /* ---------- hero: draft-night navy with court lines ---------- */
   .hero { --ink: #0f1b33; --chalk: #e9edf5; --chalk-2: #a9b4c9;
     background: var(--ink); color: var(--chalk); position: relative; overflow: hidden; }
-  .hero .wrap { position: relative; z-index: 1; padding-top: 96px; padding-bottom: 88px; }
+  .hero .wrap { position: relative; z-index: 1; padding-top: 80px; padding-bottom: 60px; }
   .hero h1 { font-weight: 800; letter-spacing: -0.04em; font-size: clamp(42px, 6.6vw, 84px);
     line-height: 0.92; letter-spacing: -0.01em; margin: 0 0 28px; max-width: 9.5em; }
-  .hero p.dek { font-size: 20px; line-height: 1.5; color: var(--chalk-2); max-width: 34em; margin: 0; }
-  .hero .byline { margin-top: 36px; font-size: 14px; color: var(--chalk-2); }
-  .court { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
+  .hero p.dek { font-size: 20px; line-height: 1.5; color: var(--chalk-2); max-width: min(34em, calc(100% - 96px)); margin: 0; }     /* 오른쪽 96px는 림 자리 */
+  .hero .byline { margin-top: 30px; font-size: 14px; color: var(--chalk-2); }
+  /* 첫 화면 핵심 숫자 셋. 값은 데이터에서 계산해 채우고(빈 자리는 미리 잡아 둠) fade-in */
+  .hero-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; max-width: 860px; margin-top: 40px; }
+  .hstat { display: block; padding-top: 14px; border-top: 1px solid rgba(233, 237, 245, 0.3); color: inherit; text-decoration: none; }
+  .hstat .hv { display: block; min-height: 1em; font-weight: 800; font-size: clamp(40px, 4.2vw, 54px); line-height: 1; letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums; color: var(--chalk); opacity: 0; transition: opacity 0.65s cubic-bezier(.65, 0, .35, 1); }
+  .hstat .hl { display: block; margin-top: 10px; font-size: 16px; line-height: 1.35; color: var(--chalk); }
+  .hstat .hn { display: block; min-height: 2.8em; margin-top: 6px; font-size: 13px; line-height: 1.4; color: var(--chalk-2); opacity: 0; transition: opacity 0.65s cubic-bezier(.65, 0, .35, 1); }
+  .hstat.on .hv, .hstat.on .hn { opacity: 1; }
+  .hstat:hover .hl, .hstat:focus-visible .hl { text-decoration: underline; text-underline-offset: 3px; }
+  .hstat:focus-visible { outline: 2px solid var(--chalk); outline-offset: 6px; border-radius: 2px; }
+  @media (prefers-reduced-motion: reduce) { .hstat .hv, .hstat .hn { transition: none; } }
+  /* 코트 그림은 제목 주변(위쪽 500px)에만 두고 아래로 갈수록 흐려지게: 핵심 숫자 줄의 작은 글씨와 겹치지 않도록 */
+  .court { position: absolute; inset: 0 0 auto 0; width: 100%; height: 500px; z-index: 0;
+    -webkit-mask-image: linear-gradient(to bottom, #000 68%, transparent 100%); mask-image: linear-gradient(to bottom, #000 68%, transparent 100%); }
   .court path, .court circle, .court rect, .court line {
     fill: none; stroke: rgba(233, 237, 245, 0.13); stroke-width: 2; vector-effect: non-scaling-stroke; }
   .court .rim { stroke: rgba(244, 114, 48, 0.55); stroke-width: 2.5; }
@@ -94,11 +115,33 @@
   section { margin-top: 88px; }
   .subpanel { margin-top: 56px; padding-top: 22px; border-top: 1px solid var(--border); }
   .subpanel h3 { margin: 0 0 6px; font-size: 21px; font-weight: 750; letter-spacing: -0.02em; }
-  .part { margin-top: 120px; padding-top: 18px; border-top: 6px solid var(--text-primary); }
+  .part { margin-top: 120px; padding-top: 24px; position: relative; }
+  .part::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 6px; background: var(--text-primary); transform-origin: left center; }
   .part:first-child { margin-top: 64px; }
   .part h2 { margin: 0; font-weight: 800; letter-spacing: -0.035em; font-size: clamp(32px, 4.6vw, 50px); line-height: 1.05; }
   .part p { margin: 10px 0 0; color: var(--text-secondary); font-size: 17px; max-width: 60ch; }
+  .part p.kicker { margin: 0 0 8px; font-size: 13px; font-weight: 650; letter-spacing: 0.09em; text-transform: uppercase; }
   .part + section { margin-top: 48px; }
+  /* ---------- 스크롤 리빌: 챕터 머리말 → 섹션 → 하위 패널이 화면에 들어올 때 한 번 나타난다 ----------
+     html.rv-on일 때만 동작. 자리는 처음부터 차지하고 opacity/transform만 바꾸므로 레이아웃은 움직이지 않는다.
+     다 나타난 블록은 .done이 붙어 아래 규칙이 전부 풀린다 (차트 자체 transition과 섞이지 않게).
+     접혀 있는 details는 안쪽 요소가 렌더링되지 않으므로 자식이 아니라 블록 자체를 움직인다. */
+  .rv-on .part:not(.in)::before { transform: scaleX(0); }
+  .rv-on .part.in:not(.done)::before { transition: transform 900ms cubic-bezier(.65, 0, .35, 1); }
+  .rv-on main .part:not(.in) > *, .rv-on main section:not(.in) > *, .rv-on main .subpanel:not(.in) > *, .rv-on details.method:not(.in) {
+    opacity: 0; transform: translateY(14px); }
+  .rv-on main .part.in:not(.done) > *, .rv-on main section.in:not(.done) > *, .rv-on main .subpanel.in:not(.done) > *, .rv-on details.method.in:not(.done) {
+    transition: opacity 650ms cubic-bezier(.65, 0, .35, 1), transform 650ms cubic-bezier(.65, 0, .35, 1); }
+  /* 읽는 순서대로 조금씩 늦게: 제목 → 설명 → 나머지(컨트롤·범례·차트) */
+  .rv-on main section.in:not(.done) > .lede, .rv-on main .subpanel.in:not(.done) > .lede { transition-delay: 90ms; }
+  .rv-on main section.in:not(.done) > :not(h2):not(.lede), .rv-on main .subpanel.in:not(.done) > :not(h3):not(.lede) { transition-delay: 180ms; }
+  .rv-on main .part.in:not(.done) > .kicker { transition-delay: 150ms; }
+  .rv-on main .part.in:not(.done) > h2 { transition-delay: 230ms; }
+  .rv-on main .part.in:not(.done) > p:not(.kicker) { transition-delay: 320ms; }
+  @media print {
+    .rv-on main .part > *, .rv-on main section > *, .rv-on main .subpanel > *, .rv-on details.method { opacity: 1 !important; transform: none !important; }
+    .rv-on .part::before { transform: none !important; }
+  }
   section h2 { font-weight: 750; letter-spacing: -0.03em; font-size: clamp(25px, 3.2vw, 34px); line-height: 1.15;
     margin: 0 0 14px; letter-spacing: -0.005em; max-width: 18em; }
   section p.lede { color: var(--text-secondary); max-width: 760px; margin: 0 0 20px; }
@@ -265,6 +308,15 @@
     #s2c-chart svg text.annot:not(.zl) { display: none; }
     .wrap { padding: 0 18px; }
     section h2 { font-size: 30px; }
+    /* 폰: 핵심 숫자는 세로로, 숫자 왼쪽 + 설명 오른쪽 */
+    .hero .wrap { padding-top: 64px; padding-bottom: 56px; }
+    .hero p.dek { max-width: none; }
+    .court .rim, .court line { display: none; }     /* 폰에서는 글이 전체 폭을 써서 주황 림이 글자와 겹친다 */
+    .hero-stats { grid-template-columns: 1fr; gap: 0; margin-top: 28px; }
+    .hstat { display: grid; grid-template-columns: 118px 1fr; column-gap: 14px; padding: 14px 0 12px; }
+    .hstat .hv { grid-row: 1 / span 2; font-size: 38px; }
+    .hstat .hl { margin-top: 0; font-size: 15.5px; }
+    .hstat .hn { min-height: 0; }
     .controls { gap: 10px 14px; }
     input[type="search"] { width: 180px; }
     /* 폰: 선수 패널은 바텀 시트. 펼치면 팝업, 접으면 한 줄 탭 */
@@ -357,14 +409,61 @@
   <div class="wrap">
     <h1>From College to the WNBA</h1>
     <p class="dek" id="dek">WNBA draftees, 2014–2026. Does a player's final college season predict where she is drafted, and how she performs as a pro?</p>
+    <div class="hero-stats" id="hero-stats">
+      <a class="hstat" href="#s0" data-k="never"><span class="hv"></span><span class="hl">of draftees have never played a WNBA game</span><span class="hn"></span></a>
+      <a class="hstat" href="#s3" data-k="rho"><span class="hv"></span><span class="hl">rank correlation between college and WNBA efficiency</span><span class="hn"></span></a>
+      <a class="hstat" href="#s6" data-k="pts"><span class="hv"></span><span class="hl">points per 40 minutes, from final college season to rookie year</span><span class="hn"></span></a>
+    </div>
     <p class="byline">BTAA Data Visualization Championship 2027. Built on the NCAA Women's Basketball dataset.</p>
   </div>
 </header>
 
 <main class="wrap">
-  <div class="part" id="part-1">
-    <h2>The draft as a whole</h2>
-    <p>What each pick tends to become, where draftees come from, how long each slot lasts, and how strong each class was in college.</p>
+  <div class="part" id="ch-1">
+    <p class="kicker">Chapter 1</p>
+    <h2>Getting drafted</h2>
+    <p>Who gets picked, and does the order follow what players did in college? The whole pipeline first, then each draftee's final college season next to her pick. <span id="dot-hint">Every dot in this story is one draftee: click one, or search, and her numbers stay in the side panel as you scroll.</span></p>
+  </div>
+  <section id="s0">
+    <h2>Where draftees come from, and where they end up</h2>
+    <p class="lede" id="s0-lede"></p>
+    <div class="controls"><div class="chips" id="s0-conf"></div></div>
+    <p class="note" id="s0-key"></p>
+    <div class="s0-wrap"><div class="chart" id="s0-chart"></div><div class="s0-side"><aside class="s0-sum" id="s0-sum" aria-live="polite"></aside></div></div>
+  </section>
+
+  <section id="s1">
+    <h2>Did earlier picks have better college production?</h2>
+    <p class="lede" id="s1-lede"></p>
+    <div class="controls" role="group" aria-label="Chart filters">
+      <div class="chips" id="round-chips"></div>
+      <label class="ctl">Draft years <select id="y0"></select>–<select id="y1"></select></label>
+      <label class="ctl">Find a player
+        <input type="search" id="search" placeholder="Type a name" autocomplete="off">
+      </label>
+      <button class="link" id="toggle-table">Show as table</button>
+    </div>
+    <div class="legend" id="s1-legend"><span><span class="line"></span>Typical college PER+ at that pick</span><span><span class="band"></span>Middle 50% of players</span></div>
+    <div class="chart-row solo">
+      <div class="chart" id="s1-chart"></div>
+    </div>
+    <div class="table-wrap" id="table-wrap"></div>
+  </section>
+
+  <section id="s5">
+    <h2>Draft classes, year by year</h2>
+    <p class="lede" id="s5-lede"></p>
+    <div class="legend" id="s5-legend"></div>
+    <div class="chart-row solo">
+      <div class="chart" id="s5-chart"></div>
+    </div>
+    <p class="note" id="s5-note"></p>
+  </section>
+
+  <div class="part" id="ch-2">
+    <p class="kicker">Chapter 2</p>
+    <h2>Making the league</h2>
+    <p>Being drafted is not the same as playing. What is each slot worth, and does the conference a player comes from, or the team that picks her, change the odds?</p>
   </div>
   <section id="s8">
     <h2>What can a team hope for at each pick?</h2>
@@ -372,14 +471,6 @@
     <div class="legend" id="s8-legend"></div>
     <div class="chart" id="s8-chart" style="max-width:760px"></div>
     <p class="note" id="s8-note" style="max-width:760px"></p>
-  </section>
-
-  <section id="s0">
-    <h2>Where draftees come from, and where they end up</h2>
-    <p class="lede" id="s0-lede"></p>
-    <div class="controls"><div class="chips" id="s0-conf"></div></div>
-    <p class="note" id="s0-key"></p>
-    <div class="s0-wrap"><div class="chart" id="s0-chart"></div><div class="s0-side"><aside class="s0-sum" id="s0-sum" aria-live="polite"></aside></div></div>
   </section>
 
   <section id="s2">
@@ -404,38 +495,19 @@
     </div>
   </section>
 
-  <section id="s5">
-    <h2>Draft classes, year by year</h2>
-    <p class="lede" id="s5-lede"></p>
-    <div class="legend" id="s5-legend"></div>
-    <div class="chart-row solo">
-      <div class="chart" id="s5-chart"></div>
-    </div>
-    <p class="note" id="s5-note"></p>
+  <section id="s7">
+    <h2>Weak team or strong team?</h2>
+    <p class="lede" id="s7-lede"></p>
+    <div class="controls" id="s7-ctl"></div>
+    <div class="chart-row solo"><div class="chart" id="s7-chart"></div></div>
+    <p class="note" id="s7-note"></p>
   </section>
 
-  <div class="part" id="part-2">
-    <h2>Player by player</h2>
-    <p>Every dot is one draftee. Click one, or search, and her numbers stay in the side panel as you scroll.</p>
+  <div class="part" id="ch-3">
+    <p class="kicker">Chapter 3</p>
+    <h2>Playing as a pro</h2>
+    <p>For the players who do reach the floor: how much of the college game comes with them, what the first season costs, and who outplayed the slot she was picked in.</p>
   </div>
-  <section id="s1">
-    <h2>Did earlier picks have better college production?</h2>
-    <p class="lede" id="s1-lede"></p>
-    <div class="controls" role="group" aria-label="Chart filters">
-      <div class="chips" id="round-chips"></div>
-      <label class="ctl">Draft years <select id="y0"></select>–<select id="y1"></select></label>
-      <label class="ctl">Find a player
-        <input type="search" id="search" placeholder="Type a name" autocomplete="off">
-      </label>
-      <button class="link" id="toggle-table">Show as table</button>
-    </div>
-    <div class="legend" id="s1-legend"><span><span class="line"></span>Typical college PER+ at that pick</span><span><span class="band"></span>Middle 50% of players</span></div>
-    <div class="chart-row solo">
-      <div class="chart" id="s1-chart"></div>
-    </div>
-    <div class="table-wrap" id="table-wrap"></div>
-  </section>
-
   <section id="s3">
     <h2>Once on the floor, college production carries over</h2>
     <p class="lede" id="s3-lede"></p>
@@ -461,14 +533,6 @@
     <div class="chart-row solo">
       <div class="chart" id="s4-chart"></div>
     </div>
-  </section>
-
-  <section id="s7">
-    <h2>Weak team or strong team?</h2>
-    <p class="lede" id="s7-lede"></p>
-    <div class="controls" id="s7-ctl"></div>
-    <div class="chart-row solo"><div class="chart" id="s7-chart"></div></div>
-    <p class="note" id="s7-note"></p>
   </section>
 
   <details class="method">
@@ -548,6 +612,49 @@ const setHover = d => { if (state.hover !== d) { state.hover = d; emit(); } };
 const togglePin = d => { state.pinned = d && state.pinned !== d ? d : null; emit(); };
 const NO_HOVER = window.matchMedia('(hover: none)').matches;   // 터치: 첫 탭 = 이름(hover 대체), 같은 점 두 번째 탭 = 선수 패널
 const MOBILE = window.matchMedia('(max-width: 700px)').matches; // 빌드 시점 고정: 모바일 전용 레이아웃 분기
+// 첫 화면 핵심 숫자: 해당 차트가 기본 설정으로 처음 계산한 값을 그대로 올린다 (한 번만, 이후 설정을 바꿔도 고정)
+const heroDone = new Set();
+function heroSet(key, value, note) {
+  if (heroDone.has(key)) return;
+  heroDone.add(key);
+  const t = d3.select(`#hero-stats .hstat[data-k="${key}"]`);
+  t.select('.hv').text(value); t.select('.hn').text(note); t.classed('on', true);
+}
+d3.selectAll('#hero-stats a.hstat').on('click', function (e) {
+  const el = document.querySelector(this.getAttribute('href'));
+  if (!el) return;
+  e.preventDefault();
+  el.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
+});
+// ---------- 스크롤 리빌 ----------
+// 챕터 머리말은 바로 지켜보고, 섹션·하위 패널은 차트가 다 만들어진 뒤부터 지켜본다 (빈 틀이 먼저 나타나지 않게).
+// 이미 지나친 블록(앵커 이동, 빠른 스크롤)은 애니메이션 없이 보이게 해서, 위로 올라갈 때 다시 나타나는 일이 없다.
+const reveal = (() => {
+  if (!document.documentElement.classList.contains('rv-on')) return { watch() {} };
+  window.__rv = true;
+  const pending = new Set();
+  const finish = (el, instant) => {
+    if (!pending.delete(el)) return;
+    io.unobserve(el);
+    if (instant) { el.classList.add('in', 'done'); return; }
+    el.classList.add('in');
+    setTimeout(() => el.classList.add('done'), 1300);     // 가장 늦은 delay(320ms) + 가장 긴 transition(900ms)이 끝난 뒤
+  };
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) finish(e.target, false);
+    else if (e.boundingClientRect.bottom < 0) finish(e.target, true);
+  }), { rootMargin: '0px 0px -12% 0px' });
+  let tick = false;
+  addEventListener('scroll', () => {
+    if (tick || !pending.size) return;
+    tick = true;
+    requestAnimationFrame(() => { tick = false; pending.forEach(u => { if (u.getBoundingClientRect().bottom < 0) finish(u, true); }); });
+  }, { passive: true });
+  return { watch(sel) { document.querySelectorAll(sel).forEach(u => { if (!u.classList.contains('in') && !pending.has(u)) { pending.add(u); io.observe(u); } }); } };
+})();
+reveal.watch('main .part');
+setTimeout(() => reveal.watch('main section, main .subpanel, details.method'), 5000);     // 데이터가 끝내 안 와도 제목·설명은 보이게
+if (NO_HOVER) d3.select('#dot-hint').text('Every dot in this story is one draftee: tap one for her name, tap it again to open her numbers, or search for her.');
 
 // ---------- tooltip ----------
 const tt = d3.select('#tt');
@@ -573,7 +680,6 @@ function registerMembers(sectionId, list, why) {
   const old = membership.get(sectionId);
   membership.set(sectionId, { title, ids: new Set(list.map(d => d.id)), why: why || (old && old.why) || (() => 'Not in this chart') });
 }
-const PLAYER_SECTIONS = ['s5', 's1', 's3', 's6', 's4'];     // 선수를 고를 수 있는 차트 (페이지 순서대로 정렬해서 씀)
 let dockMin = false, dockFor = undefined;
 const CTX = { people: [], expWS: {}, lastDraft: 2021, lastSeason: 2026 };
 const CLASS_NAME = ['Freshman', 'Sophomore', 'Junior', 'Senior', '5th year', '6th year'];
@@ -1068,6 +1174,10 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
   const years = d3.range(d3.min(people, d => d.year), d3.max(people, d => d.year) + 1);
   d3.select('#dek').text(`${people.length} WNBA draftees, ${years[0]}–${years.at(-1)}. Does a player's final college season predict where she is drafted, and how she performs as a pro?`);
   CTX.people = people.concat(und); CTX.lastDraft = value.last_draft;
+  {
+    const nv = people.filter(d => !(+d.yrs > 0)).length;
+    heroSet('never', d3.format('.0%')(nv / people.length), `${nv} of ${people.length} draftees, ${years[0]}–${years.at(-1)}`);
+  }
   initProfile(people.concat(und));
   {
     const vp = people.filter(d => d.year <= value.last_draft);
@@ -1487,7 +1597,7 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
     }
 
     d3.select('#s0-lede').html(`Every WNBA draftee from ${sd.first} to ${lastYear} (<span class="stat">${total}</span>), from final college conference to draft round to how long she has lasted. ` +
-      `Click bars to filter, and use + to split a conference into schools.`);
+      `${NO_HOVER ? 'Tap' : 'Click'} bars to filter, and use + to split a conference into schools.`);
     d3.select('#s0-key').html(`<b>Active</b>: played in the ${lastYear} season, under 5 seasons so far. <b>Out</b>: did not play in ${lastYear}. ` +
       `<b>Other D-I</b>: Division I schools outside the six largest conferences.`);
     draw();
@@ -1798,6 +1908,8 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
       const grid = d3.range(40).map(i => lo + (hi - lo) * i / 39);
       const trend = lowessJS(xs, ys, grid, 0.5), band = bandJS(xs, ys, grid, (hi - lo) / 10, 10);
       const rho = spearmanJS(xs, ys);
+      if (mx === COLLEGE_MEASURES[0] && my === PRO[0]) heroSet('rho', rho.toFixed(2).replace('-', '−'),
+        `PER+ vs. Win Shares per 40 minutes, ${pro.length} players with ${minG}+ WNBA games. 0 is no link, 1 a perfect match.`);
       // 비교 그룹별 추세 (같은 x 격자라 그룹을 바꾸면 선이 이어서 움직임)
       const gl = cmp.groups ? cmp.groups.map((g, i) => {
         const m = pro.filter(g.test);
@@ -1816,7 +1928,7 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
           ` Groups are small (${drawn.map(g => g.n).join(', ')} players), so read the gap as a hint, not a rule.`;
       }
       d3.select('#s3-lede').html(`Among the <span class="stat">${pro.length}</span> drafted NCAA players who logged at least ${minG} WNBA games, ` +
-        `final-season college ${mx.short} ${rho >= 0.4 ? 'clearly tracks' : rho >= 0.2 ? 'loosely tracks' : 'barely predicts'} ${my.label.toLowerCase()} (ρ = <span class="stat">${rho.toFixed(2).replace('-', '−')}</span>). ` +
+        `final-season college ${mx.short} ${rho >= 0.4 ? 'clearly tracks' : rho >= 0.2 ? 'loosely tracks' : 'barely predicts'} ${my.phr || my.label} (ρ = <span class="stat">${rho.toFixed(2).replace('-', '−')}</span>). ` +
         (rho >= 0.3 ? `The shape matters more than the number: dominant college seasons are no guarantee, but few players became productive pros without one.` : `Try another college measure to compare.`) +
         (proU.length ? ` Gold dots are <span class="stat">${proU.length}</span> undrafted players who made the league anyway; they are shown but not used for the line, since only the ones who stuck are visible.` : '') + gapTxt);
       d3.select('#s3-legend').html(cmp.groups
@@ -1919,6 +2031,7 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
         : `${st.change >= 0 ? '+' : '−'}${d3.format('.0%')(Math.abs(st.change))}`;
       const fmtV = (st, v) => z ? `${fmtSigned(v)}σ` : st.rate ? d3.format('.1%')(v) : d3.format('.1f')(v);
       const worst = z ? STATS.slice().sort((p, q) => p.change - q.change)[0] : null;
+      if (!z) heroSet('pts', chg(STATS[0]), `Median ${fmtV(STATS[0], STATS[0].mx)} → ${fmtV(STATS[0], STATS[0].my)}, ${STATS[0].pts.length} rookies with ${MIN_G}+ games and ${MIN_MPG}+ minutes a game`);
       // Raw 모드 결론: 40분당 기록 중 가장 많이 줄어든 것, 야투, 그리고 수비가 건드릴 수 없는 자유투
       const cnt = STATS.filter(st => !st.rate).sort((p, q) => p.change - q.change)[0];
       const fg = STATS.find(st => st.key === 'FG%'), ft = STATS.find(st => st.key === 'FT%');
@@ -2488,7 +2601,7 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
           <span style="margin-left:12px">Thin lines join spots with the same smoothed value, like elevation lines on a map; each spot holds a single player, so the surface is a smoothed local average.</span>`);
         const r1 = years.map(yr => ({ yr, v: d3.mean(cur.pts.filter(d => d.year === yr && d.round === 1), d => d[m5.key]) })).filter(o => o.v != null);
         const best = d3.greatest(r1, o => o.v), worst = d3.least(r1, o => o.v);
-        d3.select('#s5-lede').html(`Every drafted NCAA player sits at her draft year and pick, and the color shows how strong final college seasons were around that spot. ${m5.gloss ? m5.gloss + ' ' : ''}` +
+        d3.select('#s5-lede').html(`Every drafted NCAA player sits at her draft year and pick, and the color shows how strong final college seasons were around that spot. ` +
           `Read across a row to follow one draft slot through the years. The strongest first rounds by ${m5.short} came in <span class="stat">${best.yr}</span> ` +
           `(average ${m5.fmt(best.v)}); the weakest in <span class="stat">${worst.yr}</span> (${m5.fmt(worst.v)}).`);
       }
@@ -2517,7 +2630,7 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
     buildS5();
     measureSelect('s5', 'College measure', COLLEGE_MEASURES, m5.key, m => { m5 = m; morph ? morph(gridFor(m)) : buildS5(); });
   }
-});
+}).finally(() => reveal.watch('main section, main .subpanel, details.method'));
 </script>
 </body>
 </html>
