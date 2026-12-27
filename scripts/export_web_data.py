@@ -159,9 +159,14 @@ def beta_prior(made, att):
     m = made.sum() / att.sum()
     p = made / att
     var_obs = np.average((p - m) ** 2, weights=att)
-    noise = m * (1 - m) * np.mean(1 / att)            # 시도 수가 적어서 생기는 흔들림
-    var_true = max(var_obs - noise, 1e-5)
-    k = max(m * (1 - m) / var_true - 1, 1.0)
+    # 베타-이항 분포에서 Var(p_i) = m(1-m)·[1/n_i + (1 - 1/n_i)·ρ],  ρ = 1/(k+1).
+    # 분산을 시도 수(n_i)로 가중했으므로 잡음 항도 같은 가중으로 평균해야 한다: Σn_i·(1/n_i)/Σn_i = N/Σn_i.
+    # (예전에는 여기를 단순평균 mean(1/n_i)로 써서, 시도 1–2개짜리 선수들 때문에 잡음이 관측 분산보다 크게 잡혔다.
+    #  그 결과 분산이 바닥값에 걸려 k≈2만이 되었고, 모든 선수의 성공률이 리그 평균으로 뭉개졌다.)
+    r = len(att) / att.sum()
+    rho = (var_obs / (m * (1 - m)) - r) / (1 - r) if r < 1 else 0.0
+    rho = min(max(rho, 1e-3), 0.5)                    # k를 1–999 사이로 제한
+    k = 1 / rho - 1
     return m, k
 
 
@@ -205,13 +210,17 @@ def league_tables(ps_all: pd.DataFrame, wnba: pd.DataFrame | None):
 
 
 def zpack(vals: dict, lg: dict | None):
-    """vals: {stat: (값, 시도수 또는 None)} → {stat: {v, att, z}}"""
+    """vals: {stat: (값, 시도수 또는 None[, 보정 전 실제 값])} → {stat: {v, att, z[, raw]}}
+    v는 시도 수 보정을 거친 값(σ 계산용), raw는 선수가 실제로 기록한 성공률(화면에 그대로 보여줄 값)."""
     res = {}
-    for k, (v, att) in vals.items():
+    for k, tup in vals.items():
+        v, att = tup[0], tup[1]
         z = None
         if lg and k in lg and v is not None and not np.isnan(v) and lg[k]["sd"] > 0:
             z = (v - lg[k]["mean"]) / lg[k]["sd"]
         res[k] = {"v": clean(v, 4), "att": clean(att, 0), "z": clean(z, 3)}
+        if len(tup) > 2:
+            res[k]["raw"] = clean(tup[2], 4)
     return res
 
 
@@ -350,7 +359,8 @@ def main():
         L = lg["college"].get(int(r_.season))
         if not L:
             return None
-        vals = {k: (shrink(r_[mk], r_[ak], L[k]["prior"]), r_[ak]) for k, mk, ak in RATES}
+        vals = {k: (shrink(r_[mk], r_[ak], L[k]["prior"]), r_[ak], r_[mk] / r_[ak] if r_[ak] > 0 else np.nan)
+                for k, mk, ak in RATES}
         vals.update({k: (40 * r_[ck] / r_.MP, None) for k, ck in COUNTS})
         return zpack(vals, L)
 
@@ -366,7 +376,9 @@ def main():
         for key, (mk, ak) in zip(["FG%", "3P%", "FT%"], [("FGM_pg", "FGA_pg"), ("3PM_pg", "3PA_pg"), ("FTM_pg", "FTA_pg")]):
             made, att = g_(mk) * G, g_(ak) * G
             pr = L[key]["prior"] if L else None
-            vals[key] = (shrink(made, att, pr) if pr else (made / att if att else np.nan), att)
+            listed = rk.get(key)                 # Basketball Reference에 적힌 실제 성공률 (경기당 값으로 역산한 것보다 정확)
+            raw = float(listed) if listed is not None else (made / att if att and att > 0 else np.nan)
+            vals[key] = (shrink(made, att, pr) if pr else (made / att if att else np.nan), att, raw)
         mpg = g_("MPG")
         for key, ck in [("PTS40", "PPG"), ("TRB40", "RPG"), ("AST40", "APG")]:
             vals[key] = (40 * g_(ck) / mpg if mpg else np.nan, None)
@@ -491,9 +503,9 @@ def main():
     s2["pick"] = s2.pick.astype(int)
     s2["round"] = pd.to_numeric(s2["round"], errors="coerce")
     s2["pick_bucket"] = np.where(s2.pick <= 3, "Picks 1–3", np.where(s2["round"] == 1, "Rest of Round 1",
-                                 np.where(s2["round"] == 2, "Round 2", "Round 3+")))
+                                 np.where(s2["round"] == 2, "Round 2", "Round 3")))
     print(f"생존 그래프: {int(s2.draft_year.min())}–{int(s2.draft_year.max())} 드래프트 {len(s2)}명 (현역 {int(s2.active.sum())}명은 중도절단)")
-    order = ["Picks 1–3", "Rest of Round 1", "Round 2", "Round 3+"]
+    order = ["Picks 1–3", "Rest of Round 1", "Round 2", "Round 3"]
     surv = []
     for b in order:
         g = s2[s2.pick_bucket == b]
@@ -591,14 +603,14 @@ def main():
     for q in people:
         if q["year"] > VALUE_LAST_DRAFT:
             continue
-        rd = "Round 1" if q["round"] == 1 else "Round 2" if q["round"] == 2 else "Round 3+"
+        rd = "Round 1" if q["round"] == 1 else "Round 2" if q["round"] == 2 else "Round 3"
         a, b, c = conf_group(q), rd, outcome(q)
         # 두 번째 단계 링크도 컨퍼런스별로 쪼개 둬야 '한 컨퍼런스의 흐름'을 끝까지 따라갈 수 있음
         flows[(a, b, a)] = flows.get((a, b, a), 0) + 1
         flows[(b, c, a)] = flows.get((b, c, a), 0) + 1
     sank = {"links": [{"source": a, "target": b, "conf": k, "value": v} for (a, b, k), v in flows.items()],
             "first": 2014, "last": VALUE_LAST_DRAFT,
-            "order": MAJOR + ["Other D-I", "International", "Round 1", "Round 2", "Round 3+",
+            "order": MAJOR + ["Other D-I", "International", "Round 1", "Round 2", "Round 3",
                               "5+ seasons", "3–4 seasons", "1–2 seasons", "Never played"]}
     (SITE / "sankey.json").write_text(json.dumps(sank))
 

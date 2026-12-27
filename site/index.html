@@ -411,6 +411,7 @@
     <div class="chart-row solo">
       <div class="chart" id="s5-chart"></div>
     </div>
+    <p class="note" id="s5-note"></p>
   </section>
 
   <div class="part" id="part-2">
@@ -472,11 +473,12 @@
 
   <details class="method">
     <summary>How this was built</summary>
-    <p><b>Players.</b> Every WNBA draftee from 2014 to 2026 (Basketball Reference). Draftees from NCAA programs were matched to the NCAA Women's Basketball dataset by name and school, including name changes after marriage. International draftees have no college line and appear only in the survival curves.</p>
-    <p><b>College PER+.</b> Player Efficiency Rating computed from box scores with league constants from each NCAA Division I season, scaled so the D-I average is 100. It is adjusted lightly for strength of schedule: team ratings come from a margin-per-100-possessions model, and the adjustment strength was chosen by how well it predicts WNBA efficiency. A full adjustment barely changed predictive accuracy, so the effect is small.</p>
+    <p><b>Players.</b> Every WNBA draftee from 2014 to 2026 (Basketball Reference). Draftees from NCAA programs were matched to the NCAA Women's Basketball dataset by name and school, including name changes after marriage. International draftees have no college line, so they are left out of the charts that plot college statistics; they are counted in every chart that needs only draft and WNBA records. Draft rounds follow the round breaks Basketball Reference lists for each draft: 12 picks a round in most years, up to 15 by 2026.</p>
+    <p><b>College PER+.</b> Player Efficiency Rating computed from box scores with league constants from each NCAA Division I season, scaled so the D-I average is 100. It is adjusted lightly for strength of schedule: team ratings come from a margin-per-100-possessions model, and the adjustment strength was picked from seven candidates by how well it tracks WNBA efficiency. That is the same relationship the college-vs-pro chart reports, so the choice was checked for size: the rank correlation is 0.53 with no adjustment, 0.54 with the one used here and 0.52 at full strength. The adjustment does not drive the result.</p>
     <p><b>Why two different yardsticks.</b> College production is measured with a rate stat (PER+) and WNBA careers mostly with a cumulative one (Win Shares). NCAA teams and schedules differ so much that a cumulative, team-share stat would largely reward playing for a strong team; PER+ asks how well she played per minute against her own league. For the pro side the question flips to how much a career added in total, which is what Win Shares accumulates.</p>
-    <p><b>WNBA outcomes.</b> Seasons played, games, Win Shares, and Win Shares per 40 minutes from Basketball Reference. Survival curves treat players still active in 2026 as ongoing careers (Kaplan–Meier). The steals-and-busts chart uses drafts through 2021 so every player has had at least five seasons.</p>
+    <p><b>WNBA outcomes.</b> Seasons played, games, Win Shares, and Win Shares per 40 minutes from Basketball Reference. Win Shares is its estimate of how many team wins a player's box-score production was worth; it adds up over a career, so it rewards both quality and longevity. Survival curves treat players still active in 2026 as ongoing careers (Kaplan–Meier). The steals-and-busts chart uses drafts through 2021 so every player has had at least five seasons.</p>
     <p><b>Who the comparisons can see.</b> Charts that compare college and WNBA play (the college-vs-pro trends and the year-one shrink strips) can only include draftees who actually logged WNBA minutes. They describe how production translates for players who made it onto the floor, not the chances of making it — that question belongs to the survival curves, which include everyone drafted.</p>
+    <p><b>Shooting percentages.</b> The year-one chart shows actual field-goal, three-point and free-throw percentages for players with at least 20 attempts in both seasons. For the comparison with each league (σ), every percentage is first pulled toward its league's average in proportion to how few attempts it rests on (an empirical-Bayes, beta-binomial adjustment fitted to each league season), so a hot or cold streak on a handful of shots does not pass for an extreme.</p>
     <p><b>Coverage.</b> The NCAA dataset has usable box scores from the 2013–14 season onward, and only about a third of games for 2014–2016, so those early seasons are noisier.</p>
   </details>
   <footer>Data: NCAA Women's Basketball dataset (SportsDataverse wehoop, ESPN); Basketball Reference.<br>
@@ -491,7 +493,7 @@
 const ROUNDS = [
   { key: 1, label: 'Round 1', color: '--series-1' },
   { key: 2, label: 'Round 2', color: '--series-2' },
-  { key: 3, label: 'Round 3+', color: '--series-3' },
+  { key: 3, label: 'Round 3', color: '--series-3' },
 ];
 const roundKey = r => (r >= 3 ? 3 : (r || 3));
 const UNDRAFTED_COLOR = '--series-4';      // 언드래프티 (드래프트 라운드 색과 구분)
@@ -1017,8 +1019,10 @@ const spearmanJS = (a, b) => {
 };
 // 대학 지표 선택지
 const COLLEGE_MEASURES = [
-  { key: 'per', label: 'PER+ (schedule-adjusted)', short: 'PER+', ref: 100, refText: 'D-I average = 100', fmt: f0 },
-  { key: 'per_raw', label: 'PER+ (unadjusted)', short: 'PER+', ref: 100, refText: 'D-I average = 100', fmt: f0 },
+  { key: 'per', label: 'PER+ (schedule-adjusted)', short: 'PER+', ref: 100, refText: 'D-I average = 100', fmt: f0,
+    gloss: 'PER+ is a per-minute efficiency rating built from the box score and adjusted for schedule strength; 100 is the Division I average.' },
+  { key: 'per_raw', label: 'PER+ (unadjusted)', short: 'PER+', ref: 100, refText: 'D-I average = 100', fmt: f0,
+    gloss: 'PER+ is a per-minute efficiency rating built from the box score; 100 is the Division I average.' },
   { key: 'pts40', label: 'Points per 40 minutes', short: 'Points per 40', ref: null, fmt: f1 },
 ];
 function measureSelect(sectionId, label, options, value, onChange) {
@@ -1115,7 +1119,7 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
     const out12Solid = out12.filter(d => tierOf(d) <= 1).length;
     const late = coh.filter(d => d.pick >= 19);
     const neverLate = d3.format('.0%')(late.filter(d => !nn(d.yrs)).length / late.length);
-    d3.select('#s8-lede').html(`Every player picked in the top eight from ${d3.min(coh, d => d.year)} to ${value.last_draft} made a WNBA roster, and <span class="stat">${solidShare}</span> of them built at least a solid career — 10 or more career Win Shares, counting active players on pace for it. Hope thins out fast below that: no star-level career (20+ Win Shares) has come from deeper than pick <span class="stat">No. ${deepStar}</span>, only <span class="stat">${out12Solid} of the ${out12.length}</span> players picked outside the top 12 managed even a solid one, and <span class="stat">${neverLate}</span> of those picked 19th or later never played a league game.`);
+    d3.select('#s8-lede').html(`Every player picked in the top eight from ${d3.min(coh, d => d.year)} to ${value.last_draft} made a WNBA roster, and <span class="stat">${solidShare}</span> of them built at least a solid career: 10 or more career Win Shares, Basketball Reference's estimate of how many team wins a player's production was worth, counting active players on pace for it. Hope thins out fast below that: no star-level career (20+ Win Shares) has come from deeper than pick <span class="stat">No. ${deepStar}</span>, only <span class="stat">${out12Solid} of the ${out12.length}</span> players picked outside the top 12 managed even a solid one, and <span class="stat">${neverLate}</span> of those picked 19th or later never played a league game.`);
     d3.select('#s8-legend').html(T8.map(t =>
       `<span><i style="width:12px;height:12px;border-radius:3px;display:inline-block;background:${t.c};border:1px solid var(--border)"></i>${t.label} <span style="opacity:.75">(${t.sub})</span></span>`).join(''));
     d3.select('#s8-note').html(`Drafts ${d3.min(coh, d => d.year)}–${value.last_draft} only, so every player has had at least five possible WNBA seasons. Win Shares accumulate, so every player still active in 2026 is also credited with a conservative projection: her per-season pace, shrunk by two seasons so that short careers are not over-extrapolated, extended to a ten-season career (Teaira McCowan's 17.7 Win Shares through eight seasons project past 20, so she counts as a star). A projection can only move a player up, never down. International draftees are included.`);
@@ -1156,14 +1160,14 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
   if (sankeyData && d3.sankey) {
     const sd = sankeyData;
     const MAJOR = ['SEC', 'Big Ten', 'ACC', 'Big 12', 'Big East', 'Pac-12'];
-    const OUTS = ['5+ seasons', 'Active, under 5', 'Out after 3–4', 'Out after 1–2', 'Never played'], RDS = ['Round 1', 'Round 2', 'Round 3+'];
+    const OUTS = ['5+ seasons', 'Active, under 5', 'Out after 3–4', 'Out after 1–2', 'Never played'], RDS = ['Round 1', 'Round 2', 'Round 3'];
     const lastYear = d3.max(people, d => d.year);
     // 오른쪽 열: 5시즌 이상 / 아직 뛰는 중(2026 출전)인데 5시즌 미만 / 2026에 안 뛰었고 3–4시즌 / 1–2시즌 / 한 경기도 못 뜀
     const outOf = d => !d.yrs ? 'Never played' : d.yrs >= 5 ? '5+ seasons' : d.active ? 'Active, under 5' : d.yrs >= 3 ? 'Out after 3–4' : 'Out after 1–2';
     const cohort = people.filter(d => d.year >= sd.first).map(d => {
       const c = d.college_last && d.college_last.conf;
       return { d, conf: !d.college ? 'International' : MAJOR.includes(c) ? c : 'Other D-I', school: d.college || 'International',
-        rd: d.round === 1 ? 'Round 1' : d.round === 2 ? 'Round 2' : 'Round 3+',
+        rd: d.round === 1 ? 'Round 1' : d.round === 2 ? 'Round 2' : 'Round 3',
         out: outOf(d) };
     });
     const confs = sd.order.filter(n => cohort.some(q => q.conf === n));
@@ -1405,7 +1409,7 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
       const box = d3.select('#s0-sum').html(''), pct = d3.format('.0%');
       const grp = cohort.filter(match), n = grp.length, on = active();
       const leftNames = [...F.left].map(t => t.startsWith('other:') ? `other ${t.slice(6)} schools` : t.replace(/^(conf|school|sch):/, ''));
-      // 이어진 구간은 합쳐서 표시: 3–4 seasons + 5+ seasons → 3+ seasons, Round 2 + Round 3+ → Round 2 or later
+      // 이어진 구간은 합쳐서 표시: 3–4 seasons + 5+ seasons → 3+ seasons, Round 2 + Round 3 → Rounds 2–3
       const merge = (sel, ranges) => {
         const iv = [...sel].map(k => ranges[k]).sort((p, q) => p[0] - q[0]);
         if (!iv.length || iv.length === Object.keys(ranges).length) return [];     // 전부 고른 열 = 고르지 않은 것과 같음
@@ -1414,9 +1418,9 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
         return out;
       };
       const outTxt = ([lo, hi]) => lo === 0 && hi === 0 ? 'never played' : lo === 0 ? `out within ${hi} seasons` : `out after ${lo}–${hi} seasons`;
-      const rdTxt = ([lo, hi]) => hi === Infinity ? (lo === 3 ? 'Round 3 or later' : `Round ${lo} or later`) : lo === hi ? `Round ${lo}` : `Rounds ${lo}–${hi}`;
+      const rdTxt = ([lo, hi]) => lo === hi ? `Round ${lo}` : `Rounds ${lo}–${hi}`;
       const OUT_R = { 'Never played': [0, 0], 'Out after 1–2': [1, 2], 'Out after 3–4': [3, 4] };     // 이어 붙일 수 있는 '끝난 커리어'만
-      const RD_R = { 'Round 1': [1, 1], 'Round 2': [2, 2], 'Round 3+': [3, Infinity] };
+      const RD_R = { 'Round 1': [1, 1], 'Round 2': [2, 2], 'Round 3': [3, 3] };
       const outSel = F.out.size === OUTS.length ? [] : [
         ...(F.out.has('5+ seasons') ? ['5+ seasons'] : []), ...(F.out.has('Active, under 5') ? ['still active, under 5 seasons'] : []),
         ...(() => { const iv = [...F.out].filter(k => OUT_R[k]).map(k => OUT_R[k]).sort((p, q) => p[0] - q[0]), o = [];
@@ -1499,8 +1503,8 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
     const grid = d3.range(1, Math.round(d3.quantile(xs.slice().sort(d3.ascending), 0.98)) + 1);
     const trend = lowessJS(xs, ys, grid), band = bandJS(xs, ys, grid, 3);
     const rho = spearmanJS(xs, ys);
-    d3.select('#s1-lede').html(`Each dot is one of <span class="stat">${pool.length}</span> drafted NCAA players, placed by draft slot and by ${m.short} in her final college season. ` +
-      `Earlier picks did produce more in college (Spearman ρ = <span class="stat">${rho.toFixed(2)}</span>), but after the first dozen picks the typical line flattens out: past that point, college numbers barely separate one pick from the next.`);
+    d3.select('#s1-lede').html(`Each dot is one of <span class="stat">${pool.length}</span> drafted NCAA players, placed by draft slot and by ${m.short} in her final college season. ${m.gloss ? m.gloss + ' ' : ''}` +
+      `Earlier picks did produce more in college (Spearman ρ = <span class="stat">${rho.toFixed(2).replace('-', '−')}</span>), but after the first dozen picks the typical line flattens out: past that point, college numbers barely separate one pick from the next. <span id="s1-shown"></span>`);
     const ext = d3.extent(ys);
     s1 = scatter({
       why: d => d.per == null ? 'No NCAA season in the data' : 'Hidden by the filters above it',
@@ -1554,6 +1558,11 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
   }
   function s1Update() {
     s1Vis = ncaa.filter(d => d[s1State.m.key] != null && s1State.rounds.has(roundKey(d.round)) && d.year >= s1State.y0 && d.year <= s1State.y1);
+    // 필터는 점만 숨긴다: 추세선과 ρ는 항상 전체 기준이라는 것을 본문에 밝힘 (문장은 늘 있어서 줄 수가 안 바뀜)
+    const tot = ncaa.filter(d => d[s1State.m.key] != null).length;
+    d3.select('#s1-shown').text(s1Vis.length === tot
+      ? `The filters only hide dots: the line and ρ always describe all ${tot} players.`
+      : `The filters now show ${s1Vis.length} of the ${tot}; the line and ρ still describe all ${tot}.`);
     s1.update(s1Vis); renderTable();
   }
   s1Update();
@@ -1565,7 +1574,7 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
   d3.select('#s2-lede').html(`How many WNBA seasons did each draft slot get? This uses every draft from <span class="stat">${surface.first || years[0]}</span> to ${surface.last || years.at(-1)}${surface.n ? ` (${surface.n} players)` : ''}, since it needs no college data. ` +
     `Players still in the league count only for the seasons they have reached so far, so recent draftees do not drag the later seasons down. ` +
     `${first.never === 0 ? 'Every top-three pick reached the league' : `${pct(1 - first.never)} of top-three picks reached the league`}; ` +
-    `<span class="stat">${pct(last.never)}</span> of third-round-or-later picks never played a regular-season game. Darker means more of the players taken at that slot were still in the league after that many seasons.`);
+    `<span class="stat">${pct(last.never)}</span> of third-round picks never played a regular-season game. Darker means more of the players taken at that slot were still in the league after that many seasons.`);
   {
     // 픽(연속) × 시즌(연속) 평활 생존면을 그라데이션 등고선으로
     const sf = surface, nR = sf.picks.length, nC = sf.seasons.length;
@@ -1631,7 +1640,7 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
       .on('mouseleave', () => { ch.attr('opacity', 0); hideTip(); });
     const surfLegend = `<span>0%</span><span style="width:180px;height:10px;border-radius:3px;display:inline-block;
       background:linear-gradient(90deg, ${ramp(0)}, ${ramp(0.5)}, ${ramp(1)})"></span><span>100% of draftees still in the league</span>
-      <span style="margin-left:12px">Smoothed across neighboring picks.</span>`;
+      <span style="margin-left:12px">Smoothed across neighboring picks. Covers picks 1–36, the range every draft shares.</span>`;
     d3.select('#s2-legend').html(surfLegend);
     d3.selectAll('#s2-view .chip').on('click', function () {
       const v = this.dataset.v;
@@ -1720,8 +1729,8 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
       .attr('x', k => x(k) + x.bandwidth() / 2).attr('y', M.t - 10).attr('text-anchor', 'middle').text(k => k);
     svg.append('g').selectAll('text').data(rows.filter(r => r.pick === 1 || r.pick % 3 === 0)).join('text').attr('class', 'annot')
       .attr('x', M.l - 8).attr('y', r => y(r.pick) + y.bandwidth() / 2 + 3.5).attr('text-anchor', 'end').text(r => `Pick ${r.pick}`);
-    // 라운드 구분 (2014–2024 12팀 기준)
-    [[1, 12, 'Round 1'], [13, 24, 'Round 2'], [25, 99, 'Round 3+']].forEach(([p0, p1, lab]) => {
+    // 라운드 구분: 여러 해를 합친 그림이라 한 가지 기준이 필요하다. 2010–2024년(24번 중 15번)의 12픽 라운드를 따름 (범례에 밝힘)
+    [[1, 12, 'Round 1'], [13, 24, 'Round 2'], [25, 99, 'Round 3']].forEach(([p0, p1, lab]) => {
       const rs = rows.filter(r => r.pick >= p0 && r.pick <= p1); if (!rs.length) return;
       const y0 = y(rs[0].pick), y1 = y(rs.at(-1).pick) + y.bandwidth();
       svg.append('line').attr('x1', 14).attr('x2', 14).attr('y1', y0 + 2).attr('y2', y1 - 2).attr('stroke', 'var(--text-secondary)');
@@ -1747,7 +1756,7 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
     // 범례: 연속 색 막대
     const gridLegend = (`<span>0%</span><span style="width:160px;height:10px;border-radius:3px;display:inline-block;
       background:linear-gradient(90deg, color-mix(in srgb, var(--series-1) 5%, var(--surface-1)), var(--series-1))"></span>
-      <span>100% still in the league</span><span style="margin-left:12px">One row per pick, about ${d3.median(byPick, p => p.n)} players each, so rows are bumpy. Faded cells: fewer than 4 players left to estimate from.</span>`);
+      <span>100% still in the league</span><span style="margin-left:12px">One row per pick, about ${d3.median(byPick, p => p.n)} players each, so rows are bumpy. Faded cells: fewer than 4 players left to estimate from. Round brackets assume 12-pick rounds, as in 2010–2024; rounds ran up to 15 picks in other years.</span>`);
     window.__gridLegend = gridLegend;
     const r1 = byG['Rest of Round 1'], r2 = byG['Round 2'];
     if (first && r2) d3.select('#s2-callout').text(
@@ -1758,7 +1767,7 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
   // ===================== S3 college → pro =====================
   {
     const PRO = [
-      { key: 'ws40', label: 'Win Shares per 40 min', fmt: f3, yf: d3.format('.2f'), zero: 'Replacement level (0)' },
+      { key: 'ws40', label: 'Win Shares per 40 min', fmt: f3, yf: d3.format('.2f'), zero: 'No wins added (0)' },
       { key: 'ws', phr: 'career Win Shares', label: 'Career Win Shares', fmt: f1, yf: d3.format('.0f'), zero: null },
     ];
     let mx = COLLEGE_MEASURES[0], my = PRO[0];
@@ -1807,7 +1816,7 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
           ` Groups are small (${drawn.map(g => g.n).join(', ')} players), so read the gap as a hint, not a rule.`;
       }
       d3.select('#s3-lede').html(`Among the <span class="stat">${pro.length}</span> drafted NCAA players who logged at least ${minG} WNBA games, ` +
-        `final-season college ${mx.short} ${rho >= 0.4 ? 'clearly tracks' : rho >= 0.2 ? 'loosely tracks' : 'barely predicts'} ${my.label.toLowerCase()} (ρ = <span class="stat">${rho.toFixed(2)}</span>). ` +
+        `final-season college ${mx.short} ${rho >= 0.4 ? 'clearly tracks' : rho >= 0.2 ? 'loosely tracks' : 'barely predicts'} ${my.label.toLowerCase()} (ρ = <span class="stat">${rho.toFixed(2).replace('-', '−')}</span>). ` +
         (rho >= 0.3 ? `The shape matters more than the number: dominant college seasons are no guarantee, but few players became productive pros without one.` : `Try another college measure to compare.`) +
         (proU.length ? ` Gold dots are <span class="stat">${proU.length}</span> undrafted players who made the league anyway; they are shown but not used for the line, since only the ones who stuck are visible.` : '') + gapTxt);
       d3.select('#s3-legend').html(cmp.groups
@@ -1854,7 +1863,7 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
 
   // ===================== S6 how much numbers shrink =====================
   {
-    const MIN_MPG = 10, MIN_G = 15;
+    const MIN_MPG = 10, MIN_G = 15, MIN_ATT = 20;      // MIN_ATT: 슈팅 줄에 들어가려면 대학·루키 시즌 모두 이만큼은 던져야 함
     const both = people.filter(d => d.cz && d.rz && d.rookie && d.rookie.G >= MIN_G && d.rookie.MPG >= MIN_MPG);
     if (!both.length) {
       d3.select('#s6-lede').text('No rookie comparison data found. Re-run "python scrape_bref.py rookie", "python scrape_bref.py league" and "python export_web_data.py", then hard-refresh this page.');
@@ -1866,16 +1875,17 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
       { key: 'PTS40', name: 'Scoring', unit: 'points per 40 min', rate: false },
       { key: 'TRB40', name: 'Rebounding', unit: 'rebounds per 40 min', rate: false },
       { key: 'AST40', name: 'Playmaking', unit: 'assists per 40 min', rate: false },
-      { key: 'FG%', name: 'Field goal %', unit: 'FG%, adjusted for attempts', rate: true },
-      { key: '3P%', name: 'Three-point %', unit: '3P%, adjusted for attempts', rate: true },
-      { key: 'FT%', name: 'Free throw %', unit: 'FT%, adjusted for attempts', rate: true },
+      { key: 'FG%', name: 'Field goal %', unit: 'FG%', rate: true },
+      { key: '3P%', name: 'Three-point %', unit: '3P%', rate: true },
+      { key: 'FT%', name: 'Free throw %', unit: 'FT%', rate: true },
     ];
     let mode = 'raw';
     const ctl = d3.select('#s6').insert('div', '#s6-legend').attr('class', 'controls');
     const modeChips = ctl.append('div').attr('class', 'chips').selectAll('button')
       .data([['raw', 'Raw numbers'], ['z', 'Compared with each league (σ)']]).join('button').attr('class', 'chip')
       .text(d => d[1]).on('click', (e, d) => { mode = d[0]; render(); });
-    const fmtSigned = v => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}`;
+    // 반올림해서 0.0이면 부호 없이 ("−0.0" 방지)
+    const fmtSigned = v => { const a = Math.abs(v).toFixed(1); return a === '0.0' ? a : `${v >= 0 ? '+' : '−'}${a}`; };
     const charts = [];
     let s6svg = null;
     listeners.push(() => charts.forEach(f => f()));
@@ -1885,9 +1895,14 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
       charts.length = 0;
       const z = mode === 'z';
       STATS.forEach(st => {
-        st.pts = both.map(d => ({ d, x: z ? d.cz[st.key].z : d.cz[st.key].v, y: z ? d.rz[st.key].z : d.rz[st.key].v,
-          xa: d.cz[st.key].att, ya: d.rz[st.key].att, xv: d.cz[st.key].v, yv: d.rz[st.key].v }))
-          .filter(p => p.x != null && p.y != null && (z || p.x > 0));
+        // 슈팅 줄: Raw 모드는 선수가 실제로 기록한 성공률(raw), σ 모드는 시도 수 보정을 거친 값의 리그 내 위치(z).
+        // 보정값(v)은 각 리그 평균 쪽으로 당겨진 값이라 리그가 다른 두 시즌을 그대로 비교하는 Raw 모드에는 쓰지 않는다.
+        // 포함 기준은 모드와 무관하게 고정: 같은 점이 두 모드에 그대로 남아서 움직이기만 한다.
+        st.pts = both.map(d => {
+          const c = d.cz[st.key], r = d.rz[st.key];
+          const cv = st.rate ? c.raw : c.v, rv = st.rate ? r.raw : r.v;
+          return { d, x: z ? c.z : cv, y: z ? r.z : rv, xa: c.att, ya: r.att, xv: cv, yv: rv, zc: c.z, zr: r.z };
+        }).filter(p => p.xv != null && p.yv != null && p.zc != null && p.zr != null && (!st.rate || (p.xa >= MIN_ATT && p.ya >= MIN_ATT)));
         st.mx = d3.median(st.pts, p => p.x); st.my = d3.median(st.pts, p => p.y);
         st.change = z ? st.my - st.mx : st.rate ? st.my - st.mx : st.my / st.mx - 1;
         // σ 모드: 루키 σ를 대학 σ에 회귀한 기대치 대비 잔차. 대학에서 극단적일수록 많이
@@ -1904,15 +1919,21 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
         : `${st.change >= 0 ? '+' : '−'}${d3.format('.0%')(Math.abs(st.change))}`;
       const fmtV = (st, v) => z ? `${fmtSigned(v)}σ` : st.rate ? d3.format('.1%')(v) : d3.format('.1f')(v);
       const worst = z ? STATS.slice().sort((p, q) => p.change - q.change)[0] : null;
+      // Raw 모드 결론: 40분당 기록 중 가장 많이 줄어든 것, 야투, 그리고 수비가 건드릴 수 없는 자유투
+      const cnt = STATS.filter(st => !st.rate).sort((p, q) => p.change - q.change)[0];
+      const fg = STATS.find(st => st.key === 'FG%'), ft = STATS.find(st => st.key === 'FT%');
+      const ftTxt = ft.change >= -0.01 ? 'holds up' : 'falls too';
       d3.select('#s6-lede').html(z
         ? `Here every number is measured against its own league that season: college stats against all qualified Division I players, rookie stats against all WNBA players with 10+ games and 10+ minutes a game. ` +
-          `0 is that league's average and each step is one standard deviation. Draftees start well above their college peers; the drop shows how much of that edge survives. ` +
+          `0 is that league's average and each step is one standard deviation. Shooting percentages are first adjusted for attempts, so a 6-for-10 season is pulled toward the league average far more than a 120-for-200 one. ` +
+          `Draftees start well above their college peers; the drop shows how much of that edge survives. ` +
           `The edge shrinks most in <span class="stat">${worst.name.toLowerCase()}</span> (${chg(worst)}). ` +
           `Teal rookie dots had the softest landing: they kept at least half a σ more of their edge than rookies starting from the same college level typically keep (dominant college players lose more σ on average, and that pull is already accounted for).`
         : `For the <span class="stat">${both.length}</span> draftees who played real minutes as rookies (at least ${MIN_G} games and ${MIN_MPG} minutes a game), ` +
           `each row compares her final college season (top strip) with her first WNBA season (bottom strip). Counting stats are per 40 minutes, so less playing time does not explain the drop. ` +
-          `Shooting percentages are adjusted for attempts: a player who went 6 for 10 is pulled toward the league average far more than one who went 120 for 200. ` +
-          `Changes in shooting are in percentage points (pp).`);
+          `<span class="stat">${cnt.name}</span> falls the most (${chg(cnt)}) and field-goal percentage ${fg.change < 0 ? 'drops' : 'rises'} ${Math.abs(fg.change * 100).toFixed(1)} percentage points (pp), ` +
+          `while free-throw percentage, the one shot no defender contests, ${ftTxt} (${chg(ft)}). ` +
+          `Shooting rows show actual percentages for players with at least ${MIN_ATT} attempts in both seasons.`);
       d3.select('#s6-legend').html(`<span><span class="swatch" style="background:var(--text-secondary);opacity:.45"></span>Final college season</span>` +
         `<span><span class="swatch" style="background:var(--series-2)"></span>WNBA rookie season</span><span><span class="line"></span>Median, college → rookie</span>` +
         (z ? `<span><span class="line" style="background:none;border-top:2px dashed var(--text-secondary)"></span>League average (0σ)</span>` +
@@ -1943,6 +1964,7 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
         g.append('line').attr('class', 'sep').attr('x1', 0).attr('x2', W).attr('y1', -2).attr('y2', -2).attr('stroke', 'var(--border)');
         g.append('text').attr('class', 'nm').attr('x', 0).attr('y', MOBILE ? 22 : 30).style('font-weight', 750).style('font-size', '17px').style('fill', 'var(--text-primary)');
         g.append('text').attr('class', 'annot sub2').attr('x', 0).attr('y', MOBILE ? 40 : 48);
+        g.append('text').attr('class', 'annot sub3').attr('x', 0).attr('y', 64);      // 데스크톱: 슈팅 줄의 표본 수 (왼쪽 칸이 좁아 한 줄에 안 들어감)
         g.append('line').attr('class', 'zero').attr('y1', yC - band / 2 - 4).attr('y2', yR + band / 2 + 4)
           .attr('stroke', 'var(--text-secondary)').attr('stroke-dasharray', '3 3').style('opacity', 0);
         g.append('g').attr('class', 'axis').attr('transform', `translate(0,${yR + band / 2 + 4})`);
@@ -1968,7 +1990,10 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
         }
         const x = d3.scaleLinear().domain(dom).range([M.l, W - M.r]).clamp(true);
         g.select('text.nm').text(st.name);
-        g.select('text.sub2').text(z ? 'σ vs. own league' : st.rate ? 'adjusted for attempts' : 'per 40 minutes');
+        const nTxt = st.rate ? `n = ${st.pts.length}` : '';
+        const sub = z ? 'σ vs. own league' : st.rate ? `${MIN_ATT}+ attempts` : 'per 40 minutes';
+        g.select('text.sub2').text(MOBILE && nTxt ? `${sub}, ${nTxt}` : sub);
+        g.select('text.sub3').text(MOBILE ? '' : nTxt);
         g.select('line.zero').transition(T()).attr('x1', x(0)).attr('x2', x(0)).style('opacity', z ? 1 : 0);
         g.select('g.axis').transition(T())
           .call(d3.axisBottom(x).ticks(z ? 6 : 5).tickSizeOuter(0).tickFormat(z ? (v => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}σ`) : st.rate ? d3.format('.0%') : d3.format('.0f')));
@@ -2391,11 +2416,18 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
         });
       }
       const isoOf = G => d3.ticks(G.lo, G.hi, 4).filter(v => v > G.lo && v < G.hi).map(v => ({ f: (v - G.lo) / (G.hi - G.lo), v }));
-      // 라운드 경계 (2014–2024 기준 12팀) 안내선
-      [12.5, 24.5].forEach((p, i) => {
-        svg.append('line').attr('x1', M.l).attr('x2', W - M.r).attr('y1', y(p)).attr('y2', y(p)).attr('stroke', '#ffffff').attr('stroke-opacity', 0.55).attr('stroke-dasharray', '4 4');
+      // 라운드 경계 안내선: 해마다 실제 라운드 크기를 따라 계단으로 (2014–2024는 12픽씩, 2025는 12/13/13, 2026은 15/15/15)
+      const half = (x(years[1]) - x(years[0])) / 2;
+      [1, 2].forEach((r, i) => {
+        const ends = years.map(yr => ({ yr, p: d3.max(people, d => d.year === yr && d.round === r ? d.pick : null) })).filter(o => o.p != null && o.p < PMAX);
+        if (!ends.length) return;
+        const seg = ends.map(o => [Math.max(M.l, x(o.yr) - half), Math.min(W - M.r, x(o.yr) + half), y(o.p + 0.5)]);
+        svg.append('path').attr('d', seg.map(([a, b, yy], k) => `${k ? 'L' : 'M'}${a},${yy}L${b},${yy}`).join(''))
+          .attr('fill', 'none').attr('stroke', '#ffffff').attr('stroke-opacity', 0.55).attr('stroke-dasharray', '4 4');
+        // 이름표는 경계가 처음 바뀌는 해 바로 앞(평평한 구간의 끝)에
+        const step = ends.findIndex(o => o.p !== ends[0].p);
         svg.append('text').attr('class', 'pin-label').style('font-size', '11px').style('font-weight', 500)
-          .attr('x', W - M.r - 6).attr('y', y(p) - 5).attr('text-anchor', 'end').text(i ? 'Round 3 ↓' : 'Round 2 ↓');
+          .attr('x', (step < 0 ? W - M.r : seg[step][0]) - 6).attr('y', seg[0][2] - 5).attr('text-anchor', 'end').text(i ? 'Round 3 ↓' : 'Round 2 ↓');
       });
       svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - M.b})`).call(d3.axisBottom(x).tickValues(MOBILE ? years.filter(y => (y - years[0]) % 3 === 0) : years).tickFormat(d3.format('d')).tickSizeOuter(0));
       svg.append('g').attr('class', 'axis').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).tickValues([1, 6, 12, 18, 24, 30, 36]).tickSizeOuter(0));
@@ -2443,12 +2475,20 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
         byKey = new Map(cur.pts.map(d => [`${d.year}-${d.pick}`, d]));
         registerMembers('s5', cur.pts, d => d.per == null ? 'No NCAA season in the data' : d.pick > PMAX ? `Picked after No. ${PMAX}` : 'Not in this chart');
         keyed.get('#s5-chart')();
+        // 라운드가 12픽을 넘는 해(= 드래프트가 36픽보다 긴 해)와, 그래서 지도 밖(37픽 이후)에 놓인 NCAA 선수
+        const bigYrs = years.filter(yr => d3.max(people, d => d.year === yr ? d.pick : 0) > PMAX);
+        const late = ncaaAll.filter(d => d[m5.key] != null && d.pick > PMAX);
+        const yrList = a => a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a.at(-1)}` : `${a[0]}`;
+        d3.select('#s5-note').html(bigYrs.length
+          ? `Dashed lines mark where rounds 2 and 3 begin: 12 picks a round through ${bigYrs[0] - 1}, more in ${yrList(bigYrs)} as the league added teams. ` +
+            `The map stops at pick ${PMAX}, the range every draft shares, so the ${late.length} NCAA players taken later in ${yrList(bigYrs)} are left off.`
+          : `Dashed lines mark where rounds 2 and 3 begin.`);
         d3.select('#s5-legend').html(`<span>${m5.fmt(cur.lo)}</span><span style="width:180px;height:10px;border-radius:3px;display:inline-block;
           background:linear-gradient(90deg, ${ramp(0)}, ${ramp(0.5)}, ${ramp(1)})"></span><span>${m5.fmt(cur.hi)} final college ${m5.short}</span>
           <span style="margin-left:12px">Thin lines join spots with the same smoothed value, like elevation lines on a map; each spot holds a single player, so the surface is a smoothed local average.</span>`);
-        const r1 = years.map(yr => ({ yr, v: d3.mean(cur.pts.filter(d => d.year === yr && d.pick <= 12), d => d[m5.key]) })).filter(o => o.v != null);
+        const r1 = years.map(yr => ({ yr, v: d3.mean(cur.pts.filter(d => d.year === yr && d.round === 1), d => d[m5.key]) })).filter(o => o.v != null);
         const best = d3.greatest(r1, o => o.v), worst = d3.least(r1, o => o.v);
-        d3.select('#s5-lede').html(`Every drafted NCAA player sits at her draft year and pick, and the color shows how strong final college seasons were around that spot. ` +
+        d3.select('#s5-lede').html(`Every drafted NCAA player sits at her draft year and pick, and the color shows how strong final college seasons were around that spot. ${m5.gloss ? m5.gloss + ' ' : ''}` +
           `Read across a row to follow one draft slot through the years. The strongest first rounds by ${m5.short} came in <span class="stat">${best.yr}</span> ` +
           `(average ${m5.fmt(best.v)}); the weakest in <span class="stat">${worst.yr}</span> (${m5.fmt(worst.v)}).`);
       }

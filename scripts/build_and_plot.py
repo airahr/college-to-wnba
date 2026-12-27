@@ -73,8 +73,8 @@ def build() -> pd.DataFrame:
     # 라운드 경계는 연도마다 다름 (2014–24: 12팀, 2025–: 확장팀) → 픽 번호가 아니라 실제 라운드로 구간화
     t["pick_bucket"] = pd.Categorical(
         np.select([t["pick"] <= 3, t["round"] == 1, t["round"] == 2], ["Picks 1–3", "Rest of Round 1", "Round 2"],
-                  default="Round 3+"),
-        categories=["Picks 1–3", "Rest of Round 1", "Round 2", "Round 3+"], ordered=True)
+                  default="Round 3"),
+        categories=["Picks 1–3", "Rest of Round 1", "Round 2", "Round 3"], ordered=True)
     t["possible_seasons"] = LAST_SEASON_PLAYED - t["draft_year"] + 1
     t["ncaa"] = t["college"].notna()
     t.to_csv(OUT / "analysis_table.csv", index=False)
@@ -112,7 +112,7 @@ def fig1(t):
     """픽 순서 vs 드래프트 직전 대학 시즌 PER+"""
     d = t[t[M].notna()]
     fig, ax = plt.subplots(figsize=(8, 5))
-    for i, (g, lab) in enumerate([("1", "Round 1"), ("2", "Round 2"), ("3+", "Round 3+")]):
+    for i, (g, lab) in enumerate([("1", "Round 1"), ("2", "Round 2"), ("3+", "Round 3")]):
         s = d[d.round_grp == g]
         ax.scatter(s.pick, s[M], s=22, color=C[i], alpha=0.75,
                    edgecolor="white", linewidth=0.8, label=lab, zorder=3)
@@ -186,7 +186,7 @@ def fig3(t):
     """대학 PER+ vs WNBA WS/40 (WNBA 40경기 이상)"""
     d = t[t[M].notna() & (t.wnba_G >= MIN_WNBA_G) & t.wnba_WS40.notna()]
     fig, ax = plt.subplots(figsize=(8, 5))
-    for i, (g, lab) in enumerate([("1", "Round 1"), ("2", "Round 2"), ("3+", "Round 3+")]):
+    for i, (g, lab) in enumerate([("1", "Round 1"), ("2", "Round 2"), ("3+", "Round 3")]):
         s = d[d.round_grp == g]
         ax.scatter(s[M], s.wnba_WS40, s=24, color=C[i], alpha=0.8,
                    edgecolor="white", linewidth=0.8, label=lab, zorder=3)

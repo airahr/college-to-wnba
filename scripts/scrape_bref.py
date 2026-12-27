@@ -102,10 +102,13 @@ def parse_draft(year: int) -> pd.DataFrame:
 
     rows = []
     rnd = 1
-    prev_pick = 0
+    saw_round = False
     for tr in table.find("tbody").find_all("tr"):
         cls = tr.get("class") or []
-        if "thead" in cls or "over_header" in cls:     # 라운드 구분용 반복 헤더
+        if "thead" in cls or "over_header" in cls:     # 라운드 구분용 반복 헤더 ("Round 2", "Round 3")
+            m = re.search(r"Round\s+(\d+)", tr.get_text(" ", strip=True))
+            if m:
+                rnd, saw_round = int(m.group(1)), True
             continue
         cells = {c.get("data-stat"): c for c in tr.find_all(["th", "td"]) if c.get("data-stat")}
         if not cells:
@@ -118,6 +121,7 @@ def parse_draft(year: int) -> pd.DataFrame:
         rec["player_url"] = BASE + a["href"] if a else None
         rec["player"] = pcell.get_text(strip=True)
         rec["draft_year"] = year
+        rec["_rnd"] = rnd
         rows.append(rec)
 
     df = pd.DataFrame(rows)
@@ -154,8 +158,13 @@ def parse_draft(year: int) -> pd.DataFrame:
         out[c] = out[c].map(to_num)
     out["yrs"] = out["yrs"].fillna(0)
 
-    # 라운드: 픽 번호가 다시 작아지면 새 라운드 (페이지에 따라 라운드별 번호를 쓰는 경우 대비)
-    if out["pick"].is_monotonic_increasing:
+    # 라운드: 페이지의 "Round N" 구분 행을 그대로 따른다. 라운드 크기는 해마다 다르고(12–15픽) 몰수된 픽도 있어서
+    # 픽 번호로 나눠 계산하면 틀린다 (2021·2022는 12/12/12, 2025는 12/13/13, 2026은 15/15/15).
+    # 구분 행이 없는 페이지에서만 예전 방식(픽 번호가 다시 작아지면 새 라운드, 아니면 팀 수로 나눔)을 쓴다.
+    mono = out["pick"].is_monotonic_increasing
+    if saw_round:
+        out["round"] = pd.array(df["_rnd"].tolist(), dtype="Int64")
+    elif mono:
         n_first = out["team"].nunique()
         out["round"] = ((out["pick"] - 1) // max(n_first, 1) + 1).astype("Int64")
     else:
@@ -166,6 +175,7 @@ def parse_draft(year: int) -> pd.DataFrame:
             rounds.append(r)
             prev = p or prev
         out["round"] = rounds
+    if not mono:
         out["pick"] = range(1, len(out) + 1)
 
     unknown = [k for k, v in std.items() if v is None]
