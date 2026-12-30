@@ -19,7 +19,7 @@ The page opens with three headline numbers and then runs in three chapters.
 **2. Making the league**
 
 - *What can a team hope for at each pick?*: the mix of career outcomes in each band of picks
-- *Your draft slot buys your chance*: how long careers last by pick (2003–2026), and how conference changes the odds at the same pick
+- *Earlier picks last longer*: how long careers last by pick (2003–2026), and whether conference makes a difference at the same pick
 - *Weak team or strong team?*: whether the drafting team's strength changes a rookie's minutes or career
 
 **3. Playing as a pro**
