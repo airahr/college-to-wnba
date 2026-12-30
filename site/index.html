@@ -397,7 +397,11 @@
   details.method summary { cursor: pointer; font-weight: 750; letter-spacing: -0.03em; font-size: 23px; }
   details.method p, details.method li { color: var(--text-secondary); font-size: 15px; }
   details.method b { color: var(--text-primary); }
-  footer { margin-top: 48px; font-size: 13px; color: var(--text-secondary); }
+  footer { margin-top: 48px; font-size: 13px; color: var(--text-secondary); line-height: 1.6; }
+  footer a, details.method a, .hero .byline a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+  footer a:hover, details.method a:hover { color: var(--text-primary); }
+  .hero .byline a:hover { color: var(--chalk); }
+  footer a:focus-visible, details.method a:focus-visible, .hero .byline a:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
 </style>
 </head>
 <body>
@@ -421,7 +425,7 @@
       <a class="hstat" href="#s3" data-k="rho"><span class="hv"></span><span class="hl">rank correlation between college and WNBA efficiency</span><span class="hn"></span></a>
       <a class="hstat" href="#s6" data-k="pts"><span class="hv"></span><span class="hl">points per 40 minutes, from final college season to rookie year</span><span class="hn"></span></a>
     </div>
-    <p class="byline">BTAA Data Visualization Championship 2027. Built on the NCAA Women's Basketball dataset.</p>
+    <p class="byline">By Luke Kong, UIUC MS in Statistics<br>BTAA Data Visualization Championship 2027. Built on the NCAA Women's Basketball dataset. <a href="#method">Sources and methods</a></p>
   </div>
 </header>
 
@@ -560,17 +564,19 @@
     <p class="ans">Part of it does. Among the <span data-tk="n3"></span> players with <span data-tk="g3"></span>+ WNBA games, college and pro efficiency move together (ρ = <span class="stat" data-tk="rho3"></span>).<span data-tk="vs3"></span> The first season still costs a lot: median scoring per 40 minutes <span class="stat" data-tk="pts"></span> and field-goal percentage <span data-tk="fg"></span>, while free-throw percentage <span data-tk="ft"></span>.</p>
   </div>
 
-  <details class="method">
+  <details class="method" id="method">
     <summary>How this was built</summary>
     <p><b>Players.</b> Every WNBA draftee from 2014 to 2026 (Basketball Reference). Draftees from NCAA programs were matched to the NCAA Women's Basketball dataset by name and school, including name changes after marriage. International draftees have no college line, so they are left out of the charts that plot college statistics; they are counted in every chart that needs only draft and WNBA records. Draft rounds follow the round breaks Basketball Reference lists for each draft: 12 picks a round in most years, up to 15 by 2026.</p>
     <p><b>College PER+.</b> Player Efficiency Rating computed from box scores with league constants from each NCAA Division I season, scaled so the D-I average is 100. It is adjusted lightly for strength of schedule: team ratings come from a margin-per-100-possessions model, and the adjustment strength was picked from seven candidates by how well it tracks WNBA efficiency. That is the same relationship the college-vs-pro chart reports, so the choice was checked for size: the rank correlation is 0.53 with no adjustment, 0.54 with the one used here and 0.52 at full strength. The adjustment does not drive the result.</p>
+    <p><b>College TS+.</b> True shooting percentage is points per shooting attempt with free throws counted: points ÷ (2 × (field-goal attempts + 0.44 × free-throw attempts)). TS+ scales it so the Division I average that season is 100, so 110 means scoring 10% more efficiently than average. It appears in each player's panel and in the table view of the first scatterplot.</p>
     <p><b>Why two different yardsticks.</b> College production is measured with a rate stat (PER+) and WNBA careers mostly with a cumulative one (Win Shares). NCAA teams and schedules differ so much that a cumulative, team-share stat would largely reward playing for a strong team; PER+ asks how well she played per minute against her own league. For the pro side the question flips to how much a career added in total, which is what Win Shares accumulates.</p>
     <p><b>WNBA outcomes.</b> Seasons played, games, Win Shares, and Win Shares per 40 minutes from Basketball Reference. Win Shares is its estimate of how many team wins a player's box-score production was worth; it adds up over a career, so it rewards both quality and longevity. Survival curves treat players still active in 2026 as ongoing careers (Kaplan–Meier). The steals-and-busts chart uses drafts through 2021 so every player has had at least five seasons.</p>
     <p><b>Who the comparisons can see.</b> Charts that compare college and WNBA play (the college-vs-pro trends and the year-one shrink strips) can only include draftees who actually logged WNBA minutes. They describe how production translates for players who made it onto the floor, not the chances of making it — that question belongs to the survival curves, which include everyone drafted.</p>
     <p><b>Shooting percentages.</b> The year-one chart shows actual field-goal, three-point and free-throw percentages for players with at least 20 attempts in both seasons. For the comparison with each league (σ), every percentage is first pulled toward its league's average in proportion to how few attempts it rests on (an empirical-Bayes, beta-binomial adjustment fitted to each league season), so a hot or cold streak on a handful of shots does not pass for an extreme.</p>
     <p><b>Coverage.</b> The NCAA dataset has usable box scores from the 2013–14 season onward, and only about a third of games for 2014–2016, so those early seasons are noisier.</p>
   </details>
-  <footer>Data: NCAA Women's Basketball dataset (SportsDataverse wehoop, ESPN); Basketball Reference.<br>
+  <footer><b>Sources.</b> College box scores: NCAA Women's Basketball dataset (<a href="https://wehoop.sportsdataverse.org/" target="_blank" rel="noopener">SportsDataverse wehoop</a>, ESPN), provided for the <a href="https://btaa.org/technology/love-data-week/data-viz-student-championship" target="_blank" rel="noopener">BTAA Data Visualization Championship</a>. WNBA drafts, careers, league totals and standings: <a href="https://www.basketball-reference.com/wnba/" target="_blank" rel="noopener">Basketball Reference</a>, retrieved December 2026. Team logos: ESPN. Flags: <a href="https://flagcdn.com/" target="_blank" rel="noopener">Flagcdn</a>.<br>
+    <b>Methods and code.</b> <a href="#method">How this was built</a>, above. Data pipeline and page source: <a href="https://github.com/airahr/college-to-wnba" target="_blank" rel="noopener">github.com/airahr/college-to-wnba</a>.<br>
     Team names and logos are trademarks of their respective owners, used here for identification only. This project is not affiliated with the NCAA, the WNBA, or any team.</footer>
 </main>
 <div class="dock-backdrop" id="dock-backdrop"></div>
@@ -652,6 +658,13 @@ const tkDone = new Set();
 function tkSet(vals) {
   Object.entries(vals).forEach(([k, v]) => { if (tkDone.has(k)) return; tkDone.add(k); d3.selectAll(`[data-tk="${k}"]`).text(v); });
 }
+d3.selectAll('a[href="#method"]').on('click', function (e) {
+  const el = document.getElementById('method');
+  if (!el) return;
+  e.preventDefault();
+  el.open = true;
+  el.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
+});
 d3.selectAll('#hero-stats a.hstat').on('click', function (e) {
   const el = document.querySelector(this.getAttribute('href'));
   if (!el) return;
@@ -796,6 +809,7 @@ function playerBody(c, d, mobile) {
     .html(`<b>${d.yrs ?? 0}${d.active ? '+' : ''}</b>WNBA seasons`);
   kv('Win Shares', d.ws != null ? f1(d.ws) : '0');
   kv('WS per 40', d.ws40 != null ? f3(d.ws40) : '—');
+  if (d.per != null || d.ts != null) c.append('p').attr('class', 'note').style('margin', '0 0 4px').text('PER+ (per-minute efficiency) and TS+ (true shooting: points per shot attempt, free throws included): 100 is the Division I average.');
   if (d.active) c.append('p').attr('class', 'note').style('margin', '0').text(`+ Played in ${CTX.lastSeason}, so her count may still grow.`);
   // ---- 대학 마지막 시즌 vs 루키 ----
   const s1 = c.append('div').attr('class', 'side-sec');
@@ -1706,10 +1720,12 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
     w.style('display', open ? 'none' : 'block'); d3.select(this).text(open ? 'Show as table' : 'Hide table');
   });
   let sortKey = 'pick', sortDir = 1, s1Vis = [];
-  const cols = [['name', 'Player'], ['year', 'Draft', 1], ['pick', 'Pick', 1], ['college', 'College'], ['per', 'College PER+', 1], ['ts', 'TS+', 1], ['pts40', 'Pts/40', 1], ['yrs', 'WNBA seasons', 1], ['ws40', 'WS/40', 1]];
+  const cols = [['name', 'Player'], ['year', 'Draft', 1], ['pick', 'Pick', 1], ['college', 'College'], ['per', 'College PER+', 1], ['ts', 'College TS+', 1], ['pts40', 'Pts/40', 1], ['yrs', 'WNBA seasons', 1], ['ws40', 'WS/40', 1]];
   function renderTable() {
     const rows = s1Vis.slice().sort((a, b) => d3.ascending(a[sortKey] ?? -1e9, b[sortKey] ?? -1e9) * sortDir);
-    const tbl = d3.select('#table-wrap').html('').append('table').attr('class', 'data');
+    const wrap = d3.select('#table-wrap').html('');
+    wrap.append('p').attr('class', 'note').style('margin', '8px 0 0').text('PER+ is per-minute efficiency and TS+ is true shooting (points per shot attempt, free throws included); for both, 100 is the Division I average. WS/40 is WNBA Win Shares per 40 minutes.');
+    const tbl = wrap.append('table').attr('class', 'data');
     tbl.append('thead').append('tr').selectAll('th').data(cols).join('th').attr('class', d => d[2] ? 'num' : null)
       .text(d => d[1] + (sortKey === d[0] ? (sortDir > 0 ? ' ↑' : ' ↓') : ''))
       .on('click', (e, d) => { sortDir = sortKey === d[0] ? -sortDir : 1; sortKey = d[0]; renderTable(); });
