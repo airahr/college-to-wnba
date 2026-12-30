@@ -122,15 +122,20 @@
   .part p { margin: 10px 0 0; color: var(--text-secondary); font-size: 17px; max-width: 60ch; }
   .part p.kicker { margin: 0 0 8px; font-size: 13px; font-weight: 650; letter-spacing: 0.09em; text-transform: uppercase; }
   .part + section { margin-top: 48px; }
+  /* 챕터 맺음: 그 챕터의 질문과 답. 숫자는 tkSet()으로 해당 차트가 계산한 값을 채운다 */
+  .takeaway { margin-top: 72px; padding-top: 20px; border-top: 1px solid var(--border); }
+  .takeaway .kicker { margin: 0 0 8px; font-size: 13px; font-weight: 650; letter-spacing: 0.09em; text-transform: uppercase; color: var(--text-secondary); }
+  .takeaway h3 { margin: 0; font-stretch: 80%; font-weight: 700; font-size: 24px; line-height: 1.25; max-width: 30em; }
+  .takeaway p.ans { margin: 10px 0 0; font-size: 17px; max-width: 62ch; }
   /* ---------- 스크롤 리빌: 챕터 머리말 → 섹션 → 하위 패널이 화면에 들어올 때 한 번 나타난다 ----------
      html.rv-on일 때만 동작. 자리는 처음부터 차지하고 opacity/transform만 바꾸므로 레이아웃은 움직이지 않는다.
      다 나타난 블록은 .done이 붙어 아래 규칙이 전부 풀린다 (차트 자체 transition과 섞이지 않게).
      접혀 있는 details는 안쪽 요소가 렌더링되지 않으므로 자식이 아니라 블록 자체를 움직인다. */
   .rv-on .part:not(.in)::before { transform: scaleX(0); }
   .rv-on .part.in:not(.done)::before { transition: transform 900ms cubic-bezier(.65, 0, .35, 1); }
-  .rv-on main .part:not(.in) > *, .rv-on main section:not(.in) > *, .rv-on main .subpanel:not(.in) > *, .rv-on details.method:not(.in) {
+  .rv-on main .part:not(.in) > *, .rv-on main section:not(.in) > *, .rv-on main .subpanel:not(.in) > *, .rv-on main .takeaway:not(.in) > *, .rv-on details.method:not(.in) {
     opacity: 0; transform: translateY(14px); }
-  .rv-on main .part.in:not(.done) > *, .rv-on main section.in:not(.done) > *, .rv-on main .subpanel.in:not(.done) > *, .rv-on details.method.in:not(.done) {
+  .rv-on main .part.in:not(.done) > *, .rv-on main section.in:not(.done) > *, .rv-on main .subpanel.in:not(.done) > *, .rv-on main .takeaway.in:not(.done) > *, .rv-on details.method.in:not(.done) {
     transition: opacity 650ms cubic-bezier(.65, 0, .35, 1), transform 650ms cubic-bezier(.65, 0, .35, 1); }
   /* 읽는 순서대로 조금씩 늦게: 제목 → 설명 → 나머지(컨트롤·범례·차트) */
   .rv-on main section.in:not(.done) > .lede, .rv-on main .subpanel.in:not(.done) > .lede { transition-delay: 90ms; }
@@ -138,8 +143,10 @@
   .rv-on main .part.in:not(.done) > .kicker { transition-delay: 150ms; }
   .rv-on main .part.in:not(.done) > h2 { transition-delay: 230ms; }
   .rv-on main .part.in:not(.done) > p:not(.kicker) { transition-delay: 320ms; }
+  .rv-on main .takeaway.in:not(.done) > h3 { transition-delay: 90ms; }
+  .rv-on main .takeaway.in:not(.done) > p.ans { transition-delay: 180ms; }
   @media print {
-    .rv-on main .part > *, .rv-on main section > *, .rv-on main .subpanel > *, .rv-on details.method { opacity: 1 !important; transform: none !important; }
+    .rv-on main .part > *, .rv-on main section > *, .rv-on main .subpanel > *, .rv-on main .takeaway > *, .rv-on details.method { opacity: 1 !important; transform: none !important; }
     .rv-on .part::before { transform: none !important; }
   }
   section h2 { font-weight: 750; letter-spacing: -0.03em; font-size: clamp(25px, 3.2vw, 34px); line-height: 1.15;
@@ -460,6 +467,12 @@
     <p class="note" id="s5-note"></p>
   </section>
 
+  <div class="takeaway" id="tk-1">
+    <p class="kicker">Chapter 1 in short</p>
+    <h3>Does the draft order follow college production?</h3>
+    <p class="ans">Only near the top. Earlier picks did produce more in college (ρ = <span class="stat" data-tk="rho1"></span> across <span data-tk="n1"></span> players), but after the first dozen picks the trend flattens, and college numbers barely separate one pick from the next.</p>
+  </div>
+
   <div class="part" id="ch-2">
     <p class="kicker">Chapter 2</p>
     <h2>Making the league</h2>
@@ -503,6 +516,12 @@
     <p class="note" id="s7-note"></p>
   </section>
 
+  <div class="takeaway" id="tk-2">
+    <p class="kicker">Chapter 2 in short</p>
+    <h3>Does being drafted mean playing in the league?</h3>
+    <p class="ans">It depends on the slot. Every top-eight pick from <span data-tk="yrs2"></span> made a roster and <span class="stat" data-tk="solid"></span> built at least a solid career, while <span class="stat" data-tk="never19"></span> of those picked 19th or later never played a game. Among players taken at the same pick, we found no clear difference by college conference or by the strength of the team that drafted her.</p>
+  </div>
+
   <div class="part" id="ch-3">
     <p class="kicker">Chapter 3</p>
     <h2>Playing as a pro</h2>
@@ -534,6 +553,12 @@
       <div class="chart" id="s4-chart"></div>
     </div>
   </section>
+
+  <div class="takeaway" id="tk-3">
+    <p class="kicker">Chapter 3 in short</p>
+    <h3>Does the college game carry over?</h3>
+    <p class="ans">Part of it does. Among the <span data-tk="n3"></span> players with <span data-tk="g3"></span>+ WNBA games, college and pro efficiency move together (ρ = <span class="stat" data-tk="rho3"></span>).<span data-tk="vs3"></span> The first season still costs a lot: median scoring per 40 minutes <span class="stat" data-tk="pts"></span> and field-goal percentage <span data-tk="fg"></span>, while free-throw percentage <span data-tk="ft"></span>.</p>
+  </div>
 
   <details class="method">
     <summary>How this was built</summary>
@@ -611,6 +636,8 @@ const emit = () => { listeners.forEach(f => f()); keyed.forEach(f => f()); };
 const setHover = d => { if (state.hover !== d) { state.hover = d; emit(); } };
 const togglePin = d => { state.pinned = d && state.pinned !== d ? d : null; emit(); };
 const NO_HOVER = window.matchMedia('(hover: none)').matches;   // 터치: 첫 탭 = 이름(hover 대체), 같은 점 두 번째 탭 = 선수 패널
+const DARK = matchMedia('(prefers-color-scheme: dark)').matches && document.documentElement.dataset.theme !== 'light';   // 빌드 시점 고정
+const LINK_OP = DARK ? 0.28 : 0.13;      // Sankey 기본 띠: 다크 배경에서는 더 진하게
 const MOBILE = window.matchMedia('(max-width: 700px)').matches; // 빌드 시점 고정: 모바일 전용 레이아웃 분기
 // 첫 화면 핵심 숫자: 해당 차트가 기본 설정으로 처음 계산한 값을 그대로 올린다 (한 번만, 이후 설정을 바꿔도 고정)
 const heroDone = new Set();
@@ -619,6 +646,11 @@ function heroSet(key, value, note) {
   heroDone.add(key);
   const t = d3.select(`#hero-stats .hstat[data-k="${key}"]`);
   t.select('.hv').text(value); t.select('.hn').text(note); t.classed('on', true);
+}
+// 챕터 맺음의 숫자도 같은 방식: 기본 설정에서 처음 계산된 값으로 한 번만 채운다
+const tkDone = new Set();
+function tkSet(vals) {
+  Object.entries(vals).forEach(([k, v]) => { if (tkDone.has(k)) return; tkDone.add(k); d3.selectAll(`[data-tk="${k}"]`).text(v); });
 }
 d3.selectAll('#hero-stats a.hstat').on('click', function (e) {
   const el = document.querySelector(this.getAttribute('href'));
@@ -653,7 +685,7 @@ const reveal = (() => {
   return { watch(sel) { document.querySelectorAll(sel).forEach(u => { if (!u.classList.contains('in') && !pending.has(u)) { pending.add(u); io.observe(u); } }); } };
 })();
 reveal.watch('main .part');
-setTimeout(() => reveal.watch('main section, main .subpanel, details.method'), 5000);     // 데이터가 끝내 안 와도 제목·설명은 보이게
+setTimeout(() => reveal.watch('main section, main .subpanel, main .takeaway, details.method'), 5000);     // 데이터가 끝내 안 와도 제목·설명은 보이게
 if (NO_HOVER) d3.select('#dot-hint').text('Every dot in this story is one draftee: tap one for her name, tap it again to open her numbers, or search for her.');
 
 // ---------- tooltip ----------
@@ -1203,6 +1235,11 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
       { label: 'Brief career', sub: 'played, under 5 seasons', c: d3.interpolateMagma(0.82), tc: '#1d0b2a' },
       { label: 'Never played', sub: 'no WNBA games', c: 'var(--border)', tc: 'var(--text-secondary)' },
     ];
+    // 다크 모드: 어두운 배경에서는 밝을수록 눈에 띄므로 같은 색 띠를 뒤집어 Star가 가장 밝게 보이게 한다
+    if (DARK) {
+      [[0.93, '#1d0b2a'], [0.78, '#1d0b2a'], [0.6, '#ffffff'], [0.42, '#ffffff']].forEach(([t, tc], k) => { T8[k].c = d3.interpolateMagma(t); T8[k].tc = tc; });
+      T8[4].c = '#4d4d4b'; T8[4].tc = '#e0e0e0';
+    }
     // WS는 누적이라 현역은 불리하다. 모든 현역에게 보수적 projection을 적용:
     // 시즌당 페이스를 (시즌+2)로 shrink해서 10시즌까지 연장. 짧은 커리어의 페이스 폭주를 막는다.
     const REF8 = 10, K8 = 2;
@@ -1229,6 +1266,7 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
     const out12Solid = out12.filter(d => tierOf(d) <= 1).length;
     const late = coh.filter(d => d.pick >= 19);
     const neverLate = d3.format('.0%')(late.filter(d => !nn(d.yrs)).length / late.length);
+    tkSet({ solid: solidShare, never19: neverLate, yrs2: `${d3.min(coh, d => d.year)} to ${value.last_draft}` });
     d3.select('#s8-lede').html(`Every player picked in the top eight from ${d3.min(coh, d => d.year)} to ${value.last_draft} made a WNBA roster, and <span class="stat">${solidShare}</span> of them built at least a solid career: 10 or more career Win Shares, Basketball Reference's estimate of how many team wins a player's production was worth, counting active players on pace for it. Hope thins out fast below that: no star-level career (20+ Win Shares) has come from deeper than pick <span class="stat">No. ${deepStar}</span>, only <span class="stat">${out12Solid} of the ${out12.length}</span> players picked outside the top 12 managed even a solid one, and <span class="stat">${neverLate}</span> of those picked 19th or later never played a league game.`);
     d3.select('#s8-legend').html(T8.map(t =>
       `<span><i style="width:12px;height:12px;border-radius:3px;display:inline-block;background:${t.c};border:1px solid var(--border)"></i>${t.label} <span style="opacity:.75">(${t.sub})</span></span>`).join(''));
@@ -1421,7 +1459,7 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
         const merged = g.selectAll('path:not(.exiting)').data(graph.links, lk).join(
           e => e.append('path').each(function (l) {
             const st = linkStart(l, base), el = d3.select(this);
-            if (st && base) el.attr('d', pathOf(st)).attr('stroke-width', Math.max(1, st.width)).attr('stroke-opacity', 0.13);
+            if (st && base) el.attr('d', pathOf(st)).attr('stroke-width', Math.max(1, st.width)).attr('stroke-opacity', LINK_OP);
             else if (st) el.attr('d', pathOf(st)).attr('stroke-width', st.width > 0 ? Math.max(1, st.width) : 0).attr('stroke-opacity', st.width > 0 ? 0.8 : 0);
             else el.attr('d', pathOf(geom(l), base ? 1 : shareOf(l) / l.value))
               .attr('stroke-width', base ? Math.max(1, l.width) : Math.max(shareOf(l) ? 1 : 0, l.width * shareOf(l) / l.value)).attr('stroke-opacity', 0);
@@ -1434,7 +1472,7 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
           }))
           .attr('data-k', lk).attr('stroke', base ? 'var(--text-secondary)' : 'var(--series-1)');
         if (base) merged.transition(T()).delay(l => late.has(lk(l)) ? DUR * 0.85 : 0).duration(l => late.has(lk(l)) ? 120 : DUR)
-          .attr('d', l => pathOf(geom(l))).attr('stroke-width', l => Math.max(1, l.width)).attr('stroke-opacity', 0.13);
+          .attr('d', l => pathOf(geom(l))).attr('stroke-width', l => Math.max(1, l.width)).attr('stroke-opacity', LINK_OP);
       }
       gs.lhit.selectAll('path').data(graph.links, lk).join('path').attr('d', l => pathOf(geom(l)))
         .attr('stroke', 'transparent').attr('stroke-width', d => Math.max(6, d.width))
@@ -1613,6 +1651,7 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
     const grid = d3.range(1, Math.round(d3.quantile(xs.slice().sort(d3.ascending), 0.98)) + 1);
     const trend = lowessJS(xs, ys, grid), band = bandJS(xs, ys, grid, 3);
     const rho = spearmanJS(xs, ys);
+    if (m === COLLEGE_MEASURES[0]) tkSet({ rho1: rho.toFixed(2).replace('-', '−'), n1: pool.length });
     d3.select('#s1-lede').html(`Each dot is one of <span class="stat">${pool.length}</span> drafted NCAA players, placed by draft slot and by ${m.short} in her final college season. ${m.gloss ? m.gloss + ' ' : ''}` +
       `Earlier picks did produce more in college (Spearman ρ = <span class="stat">${rho.toFixed(2).replace('-', '−')}</span>), but after the first dozen picks the typical line flattens out: past that point, college numbers barely separate one pick from the next. <span id="s1-shown"></span>`);
     const ext = d3.extent(ys);
@@ -1910,6 +1949,14 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
       const rho = spearmanJS(xs, ys);
       if (mx === COLLEGE_MEASURES[0] && my === PRO[0]) heroSet('rho', rho.toFixed(2).replace('-', '−'),
         `PER+ vs. Win Shares per 40 minutes, ${pro.length} players with ${minG}+ WNBA games. 0 is no link, 1 a perfect match.`);
+      // 효율(PER+) vs 득점만: 같은 선수들로 계산한 두 상관계수 (기본 설정에서만 문장에 넣는다)
+      const isDef = mx === COLLEGE_MEASURES[0] && my === PRO[0];
+      const pk = COLLEGE_MEASURES.find(c => c.key === 'pts40'), ptsOk = pro.filter(d => d.pts40 != null);
+      const rhoPts = isDef && pk && ptsOk.length === pro.length ? spearmanJS(pro.map(d => d.pts40), ys) : null;
+      const vsTxt = rhoPts != null && rho > rhoPts
+        ? ` Efficiency says more than scoring alone: for the same players, college points per 40 minutes track it less closely (ρ = <span class="stat">${rhoPts.toFixed(2).replace('-', '−')}</span>; switch College measure to see it).` : '';
+      if (isDef) tkSet({ n3: pro.length, g3: minG, rho3: rho.toFixed(2).replace('-', '−'),
+        vs3: rhoPts != null && rho > rhoPts ? ` College scoring alone tracks it less closely (ρ = ${rhoPts.toFixed(2).replace('-', '−')}).` : '' });
       // 비교 그룹별 추세 (같은 x 격자라 그룹을 바꾸면 선이 이어서 움직임)
       const gl = cmp.groups ? cmp.groups.map((g, i) => {
         const m = pro.filter(g.test);
@@ -1929,7 +1976,7 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
       }
       d3.select('#s3-lede').html(`Among the <span class="stat">${pro.length}</span> drafted NCAA players who logged at least ${minG} WNBA games, ` +
         `final-season college ${mx.short} ${rho >= 0.4 ? 'clearly tracks' : rho >= 0.2 ? 'loosely tracks' : 'barely predicts'} ${my.phr || my.label} (ρ = <span class="stat">${rho.toFixed(2).replace('-', '−')}</span>). ` +
-        (rho >= 0.3 ? `The shape matters more than the number: dominant college seasons are no guarantee, but few players became productive pros without one.` : `Try another college measure to compare.`) +
+        (rho >= 0.3 ? `The shape matters more than the number: dominant college seasons are no guarantee, but few players became productive pros without one.` : `Try another college measure to compare.`) + vsTxt +
         (proU.length ? ` Gold dots are <span class="stat">${proU.length}</span> undrafted players who made the league anyway; they are shown but not used for the line, since only the ones who stuck are visible.` : '') + gapTxt);
       d3.select('#s3-legend').html(cmp.groups
         ? gl.map((g, i) => `<span><span class="line" style="background:var(${GCOL[i]})"></span>${g.name} (${g.n})${g.line ? '' : ', too few for a line'}</span>`).join('') +
@@ -2036,6 +2083,7 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
       const cnt = STATS.filter(st => !st.rate).sort((p, q) => p.change - q.change)[0];
       const fg = STATS.find(st => st.key === 'FG%'), ft = STATS.find(st => st.key === 'FT%');
       const ftTxt = ft.change >= -0.01 ? 'holds up' : 'falls too';
+      if (!z) tkSet({ pts: `${STATS[0].change < 0 ? 'falls' : 'rises'} ${d3.format('.0%')(Math.abs(STATS[0].change))}`, fg: `${fg.change < 0 ? 'drops' : 'rises'} ${d3.format('.1f')(Math.abs(fg.change * 100))} pp`, ft: `${ftTxt} (${chg(ft)})` });
       d3.select('#s6-lede').html(z
         ? `Here every number is measured against its own league that season: college stats against all qualified Division I players, rookie stats against all WNBA players with 10+ games and 10+ minutes a game. ` +
           `0 is that league's average and each step is one standard deviation. Shooting percentages are first adjusted for attempts, so a 6-for-10 season is pulled toward the league average far more than a 120-for-200 one. ` +
@@ -2385,7 +2433,7 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
           `those drafted by the strongest third <span class="stat">${f1(g.m)}</span>: ` +
           (crosses(dm) ? `no clear difference in year one. ` : `about ${d3.format('.1f')(Math.abs(gap))} more minutes a game on a ${gap > 0 ? 'weak' : 'strong'} team, a small edge. `) +
           (crosses(dc)
-            ? `Past year one, where she lands barely matters: for ${cm.phr} the gap between the two is <span class="stat">${cm.fmt(dc.m)}</span>, with a 95% interval of ${cm.fmt(dc.lo)} to ${cm.fmt(dc.hi)}.`
+            ? `Past year one, there is little evidence that where she lands makes a lasting difference: for ${cm.phr} the gap between the two is <span class="stat">${cm.fmt(dc.m)}</span>, with a 95% interval of ${cm.fmt(dc.lo)} to ${cm.fmt(dc.hi)}.`
             : `For ${cm.phr} the gap is <span class="stat">${cm.fmt(dc.m)}</span> (95% interval ${cm.fmt(dc.lo)} to ${cm.fmt(dc.hi)}), in favor of ${dc.m > 0 ? 'weak' : 'strong'} teams.`));
         d3.select('#s7-note').html(`Team strength is the drafting team's record the season before the draft (Tulsa and San Antonio records carry over to Dallas and Las Vegas). ` +
           `Dots are averages with 95% intervals; the bottom row is the weakest third minus the strongest third. ` +
@@ -2456,7 +2504,7 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
           <div class="tt-row">95% interval <b>${mo.fmt(o.lo)} to ${mo.fmt(o.hi)}</b></div>`))
         .on('mouseleave', hideTip);
       const top = rows[0], bot = rows.at(-1);
-      d3.select('#s2c-lede').html(`Draft slot explains most of a career, so this compares each player with others taken at the same pick. ` +
+      d3.select('#s2c-lede').html(`Draft slot is strongly tied to how a career turns out, so this compares each player with others taken at the same pick. ` +
         `Each dot is a conference's average gap, drafts ${d3.min(pool, d => d.year)} to ${value.last_draft}, with a 95% interval. ` +
         `<span class="stat">${top.c}</span> players beat their slot by ${mo.fmt(top.m)} ${mo.unit} on average; <span class="stat">${bot.c}</span> came in at ${mo.fmt(bot.m)}. ` +
         `Groups are small, so intervals that cross the dashed line are not clear differences.`);
@@ -2630,7 +2678,7 @@ Promise.all(['draftees', 'trend_pick', 'survival', 'trend_pro', 'value', 'surviv
     buildS5();
     measureSelect('s5', 'College measure', COLLEGE_MEASURES, m5.key, m => { m5 = m; morph ? morph(gridFor(m)) : buildS5(); });
   }
-}).finally(() => reveal.watch('main section, main .subpanel, details.method'));
+}).finally(() => reveal.watch('main section, main .subpanel, main .takeaway, details.method'));
 </script>
 </body>
 </html>
